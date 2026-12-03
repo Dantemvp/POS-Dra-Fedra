@@ -96,6 +96,11 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Cámara y controles de captura: contraste fijo también fuera del panel autenticado. */
+.ine-captura .bg-zinc-900 { background-color: #18181b; }
+.ine-captura .text-white { color: #fff; }
+.ine-captura [data-ine-marco] { border-color: #fff; }
+
 /* El popup nativo puede usar blanco del sistema sin heredar el fondo del select. */
 select option,
 select optgroup {

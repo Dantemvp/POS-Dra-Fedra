@@ -4,7 +4,11 @@ let archivos=[{nombre:`frente-${id}.jpg`,fecha:'2026-12-03T12:00:00Z'}];
 const registrar=(tipo:string,datos:unknown)=>{
  const w=window as unknown as {__fedraPruebas:unknown[]};(w.__fedraPruebas??=[]).push({tipo,datos});
 };
-export const listarIdentificaciones=async()=>({ok:true as const,archivos:[...archivos]});
+export const listarIdentificaciones=async()=>({ok:true as const,archivos:[...archivos,...(await fetch('/api/qa-archivos').then(r=>r.json())).archivos]});
+export const crearVinculoIdentificacion=async(pacienteId:string)=>fetch('/api/qa-vinculo',{method:'POST',body:JSON.stringify({pacienteId})}).then(r=>r.json());
+export const estadoVinculoIdentificacion=async(_paciente:string,id:string)=>fetch(`/api/qa-vinculo?id=${id}`).then(r=>r.json());
+export const cancelarVinculoIdentificacion=async(_paciente:string,id:string)=>fetch(`/api/qa-vinculo?id=${id}`,{method:'DELETE'}).then(r=>r.json());
+export const abrirOriginalInBody=async()=>({ok:false,error:'No hay documentos reales en el ensayo.'});
 export const subirIdentificacion=async(f:FormData)=>{
  const nombre=`${f.get('tipo')}-${crypto.randomUUID()}.jpg`;
  archivos=archivos.filter(a=>a.nombre!==f.get('reemplazar'));archivos.push({nombre,fecha:new Date().toISOString()});

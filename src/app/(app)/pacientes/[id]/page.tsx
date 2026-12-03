@@ -64,6 +64,7 @@ type Paciente = {
   sexo: string | null;
   telefono_wpp: string | null;
   email: string | null;
+  direccion: string | null;
   review_google: boolean | null;
   es_historico: boolean | null;
 };
@@ -97,7 +98,7 @@ export default async function PacienteDetalle({
   const { data: paciente } = await supabase
     .from("pacientes")
     .select(
-      "id, nombre, apellidos, fecha_nac, sexo, telefono_wpp, email, review_google, es_historico",
+      "id, nombre, apellidos, fecha_nac, sexo, telefono_wpp, email, direccion, review_google, es_historico",
     )
     .eq("id", id)
     .single();
@@ -243,7 +244,7 @@ export default async function PacienteDetalle({
       </div>
 
       {puedeEditarPaciente(usuario?.rol) && <div className="mb-6"><EditarPaciente key={`${p.nombre}|${p.apellidos}|${p.telefono_wpp}`} paciente={p} /></div>}
-      {puedeGestionarIdentificacion(usuario?.rol) && <IdentificacionesPaciente pacienteId={p.id} />}
+      {puedeGestionarIdentificacion(usuario?.rol) && <IdentificacionesPaciente key={p.id} pacienteId={p.id} />}
       {puntos.length > 0 && <ProgresoPeso puntos={puntos} />}
 
       <div className="mb-6 space-y-3">

@@ -24,7 +24,7 @@ try {
  await page.getByLabel('Día',{exact:true}).fill('27');await page.getByLabel('Mes',{exact:true}).fill('06');await page.getByLabel('Año',{exact:true}).fill('1994');
  await page.getByRole('combobox').first().selectOption('F');
  await page.getByRole('button',{name:'Siguiente',exact:true}).click();
- await page.getByRole('heading',{name:'I. Identificación'}).waitFor();
+ await page.getByRole('heading',{name:'Un poco más sobre ti'}).waitFor();
  await page.getByRole('button',{name:'Siguiente',exact:true}).click();
  await page.getByRole('heading',{name:'En tu familia'}).waitFor();
  await page.getByRole('button',{name:'Siguiente',exact:true}).click();
@@ -49,10 +49,11 @@ try {
  await page.getByRole('button',{name:'Sustituir',exact:true}).waitFor();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Sustituir',exact:true}).click();
  await (await chooser).setFiles({name:'prueba.jpg',mimeType:'image/jpeg',buffer:Buffer.from('imagen ficticia, no es un documento real')});
+ await page.getByRole('button',{name:'Guardar y sustituir',exact:true}).click();
  await page.getByText('Identificación guardada en el espacio privado de este paciente.').waitFor();
  assert.equal(await page.locator('li').count(),1);
  await page.getByRole('button',{name:'Cargar desde celular con QR',exact:true}).click();
- const enlace=await page.getByRole('link',{name:'Abrir captura'}).getAttribute('href');assert.ok(enlace.endsWith('/captura-identificacion/00000000-0000-0000-0000-000000000001'));
+ const enlace=await page.getByRole('link',{name:'Abrir captura'}).getAttribute('href');assert.match(enlace,/\/capturar-ine#vinculo=[A-Za-z0-9_-]{43}$/);
  await page.screenshot({path:path.join(destino,'identificacion-qr-movil.png'),fullPage:true});
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Eliminar',exact:true}).click();await page.getByText('Sin identificaciones adjuntas.').waitFor();
  console.log('P02/P03/P04: sustitución, eliminación y QR al paciente correcto en móvil, almacenamiento simulado.');

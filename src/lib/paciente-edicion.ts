@@ -16,5 +16,17 @@ export function validarEdicionPaciente(entrada: Record<string, unknown>) {
   }
   const nacimiento = entrada.fecha_nac;
   if (nacimiento !== undefined && (typeof nacimiento !== "string" || (nacimiento && !fechaNacimientoValida(nacimiento)))) return { ok: false as const, error: "Revisa el día, mes y año de nacimiento." };
-  return { ok: true as const, datos: { ...(nacimiento !== undefined ? { fecha_nac: nacimiento || null } : {}), nombre, apellidos: apellidos || null, telefono_wpp: telefono.replace(/\D/g, "") || null } };
+  const extra: Record<string,string|null> = {};
+  if (Object.hasOwn(entrada,'sexo')) {
+    if (!['F','M','',null].includes(entrada.sexo as string|null)) return {ok:false as const,error:'Selecciona femenino, masculino o sin registrar.'};
+    extra.sexo = entrada.sexo ? String(entrada.sexo) : null;
+  }
+  for (const [campo,maximo] of [['email',254],['direccion',1000]] as const) {
+    if (!Object.hasOwn(entrada,campo)) continue;
+    if (typeof entrada[campo] !== 'string') return {ok:false as const,error:'Revisa el correo y la dirección.'};
+    const texto = (entrada[campo] as string).trim();
+    if (texto.length>maximo || (campo==='email' && texto && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(texto))) return {ok:false as const,error:'Revisa el correo y la dirección.'};
+    extra[campo]=texto || null;
+  }
+  return { ok: true as const, datos: { ...extra, ...(nacimiento !== undefined ? { fecha_nac: nacimiento || null } : {}), nombre, apellidos: apellidos || null, telefono_wpp: telefono.replace(/\D/g, "") || null } };
 }

@@ -16,3 +16,9 @@ test('permite quitar whatsapp y apellidos sin inventar datos', () => {
 test('rechaza nombre vacio, excesivo y whatsapp invalido', () => {
   for (const entrada of [{nombre:''},{nombre:'a'.repeat(151)},{nombre:'Prueba',telefono_wpp:'correo@test'},{nombre:'Prueba',telefono_wpp:'123'}]) assert.equal(validarEdicionPaciente(entrada).ok,false);
 });
+test('edición de sexo, correo y dirección valida explícitamente y conserva campos omitidos',()=>{
+ const base={nombre:'Prueba'};
+ assert.deepEqual(validarEdicionPaciente({...base,sexo:'F',email:' correo@example.com ',direccion:' Dirección '} ).datos,{nombre:'Prueba',apellidos:null,telefono_wpp:null,sexo:'F',email:'correo@example.com',direccion:'Dirección'});
+ for(const extra of [{sexo:'inventado'},{email:'sin-correo'},{direccion:'x'.repeat(1001)}])assert.equal(validarEdicionPaciente({...base,...extra}).ok,false);
+ assert.equal(Object.hasOwn(validarEdicionPaciente(base).datos,'sexo'),false);
+});

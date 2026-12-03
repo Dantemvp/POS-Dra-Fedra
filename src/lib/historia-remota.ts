@@ -71,10 +71,41 @@ export function textoRespuestasRemotas(archivo: RespuestasRemotas, campos: Campo
 }
 
 export function tituloRemoto(seccion: string): string {
-  if (/^II\./.test(seccion)) return "En tu familia";
-  if (/^III\./.test(seccion)) return "En tu persona";
-  if (/^IV\./.test(seccion)) return "Sobre tu salud";
-  return seccion;
+  const nombre = seccion.replace(/^[IVX]+\.\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (nombre.includes('heredofamiliar')) return 'En tu familia';
+  if (nombre.includes('personales no patologicos')) return 'En tu persona';
+  if (nombre.includes('gineco')) return 'Salud ginecológica y embarazos';
+  if (nombre.includes('personales patologicos')) return 'En tu persona: enfermedades y tratamientos';
+  if (nombre.includes('identificacion')) return 'Un poco más sobre ti';
+  if (nombre.includes('motivo')) return 'El motivo de tu consulta';
+  if (nombre.includes('padecimiento')) return 'Lo que te pasa actualmente';
+  if (nombre.includes('interrogatorio')) return 'Cómo te has sentido';
+  if (nombre.includes('estudios')) return 'Tus estudios previos';
+  if (nombre.includes('observaciones')) return 'Algo más que quieras contarnos';
+  return seccion.replace(/^[IVX]+\.\s*/, '');
+}
+
+// Solo presentación: no cambia etiquetas, IDs ni archivos de respuestas previos.
+export function etiquetaRemota(etiqueta: string): string {
+  const nombres: Record<string,string> = {
+    'Cardiópatas':'Enfermedades del corazón', 'Nefrópatas':'Enfermedades del riñón',
+    'Menarca (edad)':'Edad de tu primera menstruación', 'Ritmo / ciclos':'¿Cómo son tus ciclos menstruales?',
+    'Fecha última menstruación':'Fecha de tu última menstruación',
+    'No. parejas sexuales':'Número de parejas sexuales',
+    'IVSA (edad)':'Edad en que iniciaste tu vida sexual',
+    'Gestas / Partos / Abortos / Cesáreas':'Número de embarazos, partos, abortos y cesáreas',
+    'Última citología (PAP) y resultado':'Fecha y resultado de tu último Papanicolaou',
+    'Método de planificación actual':'Método anticonceptivo que usas actualmente',
+    '¿Tiene alguna enfermedad crónico-degenerativa?':'¿Tienes alguna enfermedad de larga duración?',
+    'Crónico-degenerativas (DM, HTA, obesidad)':'Cuéntanos qué enfermedades tienes (por ejemplo, diabetes o presión alta)',
+    'Principio y evolución del padecimiento':'¿Cuándo empezó lo que te pasa y cómo ha cambiado?',
+    '¿Refiere alguna enfermedad o síntoma a destacar?':'¿Hay alguna enfermedad o molestia que quieras contarnos?',
+    'Respiratorio / Cardiovascular':'Respiración, corazón y circulación', 'Digestivo':'Digestión',
+    'Músculo-esquelético':'Músculos, huesos y articulaciones', 'Endocrino':'Hormonas y metabolismo', 'Neurológico y psiquiátrico':'Sistema nervioso y salud mental', 'Piel y anexos':'Piel, cabello y uñas',
+    'Estudios de imagen / laboratorio previos':'Estudios de imagen o análisis de laboratorio que ya te hayan hecho',
+    'Observaciones y comentarios finales':'¿Hay algo más que quieras contarnos?',
+  };
+  return nombres[etiqueta] ?? etiqueta;
 }
 
 export function erroresIdentidadRemota(nacimiento: string, sexo: string | null) {

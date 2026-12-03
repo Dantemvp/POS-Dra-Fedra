@@ -1,8 +1,9 @@
 "use client";
 
 import { aplicaPorSexo, campoVisible, campoVisibleEnEdicion, elegirOpcionMultiple, NO_APLICA, type CampoHistoria } from "@/lib/historia-campos";
+import { etiquetaRemota } from '@/lib/historia-remota';
 
-export default function CamposHistoria({ campos, valores, sexo, onChange, prefijo = "hc", disabled = false, originales, mostrarSeccion = true }: {
+export default function CamposHistoria({ campos, valores, sexo, onChange, prefijo = "hc", disabled = false, originales, mostrarSeccion = true, lenguajePaciente = false }: {
   campos: CampoHistoria[];
   valores: Record<string, unknown>;
   sexo: "F" | "M" | null;
@@ -11,6 +12,7 @@ export default function CamposHistoria({ campos, valores, sexo, onChange, prefij
   disabled?: boolean;
   originales?: Record<string, unknown>;
   mostrarSeccion?: boolean;
+  lenguajePaciente?: boolean;
 }) {
   const grupos = new Map<string, CampoHistoria[]>();
   for (const c of campos) {
@@ -25,7 +27,7 @@ export default function CamposHistoria({ campos, valores, sexo, onChange, prefij
       <legend className={mostrarSeccion ? "mb-3 w-full border-b border-zinc-200 pb-2 text-sm font-semibold text-zinc-700" : "sr-only"}>{seccion}</legend>
       {noAplica ? <p className="text-sm text-zinc-500">{NO_APLICA}</p> : visibles.map(c => {
         const id = `${prefijo}-${c.id}`;
-        const etiqueta = `${c.etiqueta}${c.requerido ? " *" : ""}`;
+        const etiqueta = `${lenguajePaciente ? etiquetaRemota(c.etiqueta) : c.etiqueta}${c.requerido ? " *" : ""}`;
         const v = valores[c.id];
         if (c.tipo_dato === "booleano") return <fieldset key={c.id} className="min-w-0">
           <legend className="mb-1 text-sm text-zinc-700">{etiqueta}</legend>
@@ -45,6 +47,7 @@ export default function CamposHistoria({ campos, valores, sexo, onChange, prefij
           </fieldset>;
         }
         return <div key={c.id}><label htmlFor={id} className="mb-1 block text-sm text-zinc-700">{etiqueta}{c.rol === "imc" ? " (automático)" : ""}</label>
+          {/^habitus externo$/i.test(c.etiqueta.trim()) && <button type="button" onClick={() => onChange(c.id, 'Paciente con edad aparente igual a la real.')} className="mb-2 min-h-11 rounded-lg border border-zinc-300 px-3 py-2 text-left text-sm text-zinc-700">Usar: paciente con edad aparente igual a la real</button>}
           {c.tipo_dato === "textarea" ? <textarea id={id} rows={3} maxLength={5000} className={input} value={String(v ?? "")} onChange={e => onChange(c.id, e.target.value)} />
             : c.tipo_dato === "opciones" ? <select id={id} className={input} value={String(v ?? "")} onChange={e => onChange(c.id, e.target.value)}><option value="">Sin responder</option>{[...new Set([...(typeof v === "string" && v ? [v] : []), ...(c.opciones ?? [])])].map(opcion => <option key={opcion} value={opcion}>{opcion}</option>)}</select>
               : <input id={id} className={input} type={c.tipo_dato === "numero" ? "number" : c.tipo_dato === "fecha" ? "date" : "text"} step={c.tipo_dato === "numero" ? "any" : undefined} maxLength={1000} value={String(v ?? "")} onChange={e => onChange(c.id, c.tipo_dato === "numero" && e.target.value !== "" ? Number(e.target.value) : e.target.value)} />}

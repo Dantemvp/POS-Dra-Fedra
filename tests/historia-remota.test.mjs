@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearCamposRemotos, importarRespuestasRemotas, textoRespuestasRemotas, validarArchivoRemoto } from '../src/lib/historia-remota.ts';
+import { crearCamposRemotos, importarRespuestasRemotas, textoRespuestasRemotas, validarArchivoRemoto,tituloRemoto,etiquetaRemota } from '../src/lib/historia-remota.ts';
 import { prepararCamposHistoria } from '../src/lib/historia-campos.ts';
 import { baseConPlantilla, camposDeLaPlantilla, leerMigracion } from './fixtures/nom004.mjs';
 
@@ -10,6 +10,14 @@ async function plantilla(t) {
   return prepararCamposHistoria(await camposDeLaPlantilla(db));
 }
 const sobre = respuestas => JSON.stringify({ formato: 'fedra-historia-paciente', version: 1, nombre: 'Persona ficticia', fecha_nac: null, sexo: null, respuestas });
+test('cuestionario: traduce por significado de sección y mantiene IDs/etiquetas de archivo',async t=>{
+ const campos=crearCamposRemotos(await plantilla(t));const antes=structuredClone(campos);
+ assert.equal(tituloRemoto('IV. Antecedentes ginecoobstétricos'),'Salud ginecológica y embarazos');
+ assert.equal(tituloRemoto('V. Antecedentes personales patológicos'),'En tu persona: enfermedades y tratamientos');
+ for(const c of campos){tituloRemoto(c.seccion);etiquetaRemota(c.etiqueta);}assert.deepEqual(campos,antes);
+ assert.equal(etiquetaRemota('IVSA (edad)'),'Edad en que iniciaste tu vida sexual');
+ assert.match(etiquetaRemota('Gestas / Partos / Abortos / Cesáreas'),/abortos/);
+});
 
 test('ida y vuelta parcial conserva No y cero, sin UUID, valores por omisión ni diagnóstico automático', async t => {
   const destino = await plantilla(t); const publicos = crearCamposRemotos(destino);

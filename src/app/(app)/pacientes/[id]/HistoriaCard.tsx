@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { actualizarHistoria, eliminarHistoria } from "../actions";
+import { actualizarHistoria, eliminarHistoria, abrirOriginalInBody } from "../actions";
 import CamposHistoria from "@/components/CamposHistoria";
 import { sexoNormalizado, valoresParaEditar, type CampoHistoria } from "@/lib/historia-campos";
 
@@ -52,7 +52,7 @@ export default function HistoriaCard({
     });
   }
 
-  const entradas = Object.entries(datos);
+  const entradas = Object.entries(datos).filter(([k]) => k !== "_documento_inbody");
 
   function guardar() {
     setError(null);
@@ -65,6 +65,11 @@ export default function HistoriaCard({
       setEditando(false);
       router.refresh();
     });
+  }
+
+  function abrirOriginal(){
+    const ventana=window.open('about:blank','_blank');if(ventana)ventana.opener=null;
+    startTransition(async()=>{try{const r=await abrirOriginalInBody(historiaId);if(r.ok&&r.url&&ventana)ventana.location.replace(r.url);else{ventana?.close();setError(r.ok?'Permite abrir ventanas para consultar el original.':r.error??'No se pudo abrir el original.');}}catch{ventana?.close();setError('No se pudo abrir el original.');}});
   }
 
   return (
@@ -99,7 +104,8 @@ export default function HistoriaCard({
                 </button>
               )}
               {esAdmin && confirmar && (
-                <span className="flex items-center gap-1">
+                <span className="flex flex-wrap items-center gap-1">
+                  {typeof datos._documento_inbody === "string" && <span className="text-xs text-zinc-600">El archivo original se conserva al eliminar este estudio.</span>}
                   <button
                     onClick={borrar}
                     disabled={pending}
@@ -145,6 +151,7 @@ export default function HistoriaCard({
         </p>
       )}
 
+      {typeof datos._documento_inbody === "string" && <button type="button" disabled={pending} onClick={abrirOriginal} className="mb-3 min-h-11 rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-700">Ver original InBody</button>}
       {!editando ? (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {entradas.map(([k, v]) => (
@@ -162,7 +169,7 @@ export default function HistoriaCard({
                     ? v.length
                       ? v.join(", ")
                       : "—"
-                    : String(v || "—")}
+                    : String(v ?? "—")}
               </dd>
             </div>
           ))}
