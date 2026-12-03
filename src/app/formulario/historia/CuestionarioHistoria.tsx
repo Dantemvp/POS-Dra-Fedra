@@ -1,4 +1,5 @@
 "use client";
+import CelebracionHistoria from '@/components/CelebracionHistoria';
 
 import { useEffect, useRef, useState } from "react";
 import FechaNacimiento from "@/components/FechaNacimiento";
@@ -102,6 +103,7 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
         <FechaNacimiento key={recuperacion} defaultValue={nacimiento} onChange={setNacimiento} required invalid={intento && erroresIdentidadRemota(nacimiento,sexo).nacimiento} />
         <label className="block text-sm text-zinc-700">Sexo *<select required aria-invalid={intento && !sexo || undefined} className={input.replace("border-zinc-300", intento && !sexo ? "border-red-600" : "border-zinc-300")} value={sexo ?? ""} onChange={e => setSexo(e.target.value ? e.target.value as "F"|"M" : null)}><option value="">Sin responder</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>
       </div> : paso === total-1 ? <div className="space-y-4">
+        <CelebracionHistoria/>
         <h3 className="text-lg font-semibold text-zinc-900">¡Gracias por completar tus respuestas!</h3>
         <p className="text-sm text-zinc-600">Tu formulario está listo para compartir. El consultorio lo recibirá cuando envíes el archivo o el texto.</p>
         <p className="text-sm text-zinc-700">Responde a tu conversación con el consultorio. Puedes compartir el archivo o copiar el texto; la asistente lo revisará contigo.</p>

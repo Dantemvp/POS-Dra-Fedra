@@ -100,6 +100,11 @@ body {
 .ine-captura .bg-zinc-900 { background-color: #18181b; }
 .ine-captura .text-white { color: #fff; }
 .ine-captura [data-ine-marco] { border-color: #fff; }
+.fedra-confeti span { transform: translateY(var(--caida)) rotate(var(--giro)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fedra-confeti span { animation: fedra-caida 1.6s ease-out both; }
+  @keyframes fedra-caida { from { transform: translateY(-18px) rotate(0); opacity: 0; } to { transform: translateY(var(--caida)) rotate(var(--giro)); opacity: 1; } }
+}
 
 /* El popup nativo puede usar blanco del sistema sin heredar el fondo del select. */
 select option,
