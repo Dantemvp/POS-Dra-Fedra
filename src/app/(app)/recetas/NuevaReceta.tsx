@@ -10,6 +10,7 @@ import { extraerInBody } from "../pacientes/actions";
 import { createClient } from "@/lib/supabase/client";
 import { fechaSinaloa } from "@/lib/tz";
 import { nombreParaReceta, productosParaReceta } from "@/lib/receta-presentacion";
+import { pesosSolicitados } from "@/lib/pesos-solicitados";
 import { MAX_TEXTO_FASE } from "./ajustes-impresion";
 
 // InBody guardado (claves legibles) -> métricas de la receta
@@ -20,6 +21,8 @@ function mapInBodyGuardado(d: Record<string, unknown>): Record<string, string> {
   if (d["Altura (cm)"] != null) {
     const cm = Number(d["Altura (cm)"]);
     if (!isNaN(cm)) out.estatura = (cm / 100).toFixed(2);
+    const pesos = pesosSolicitados(cm);
+    if (pesos) { out.peso_ideal = pesos.maximo.toFixed(2); out.peso_sugerido = pesos.sugerido.toFixed(2); }
   }
   return out;
 }
@@ -32,6 +35,8 @@ function mapInBodyCrudo(d: Record<string, unknown>): Record<string, string> {
   if (d.altura_cm != null) {
     const cm = Number(d.altura_cm);
     if (!isNaN(cm)) out.estatura = (cm / 100).toFixed(2);
+    const pesos = pesosSolicitados(cm);
+    if (pesos) { out.peso_ideal = pesos.maximo.toFixed(2); out.peso_sugerido = pesos.sugerido.toFixed(2); }
   }
   return out;
 }
@@ -59,10 +64,12 @@ export default function NuevaReceta({
   pacientes,
   productos,
   plantillas,
+  puedeRenombrar = false,
 }: {
   pacientes: { id: string; nombre: string }[];
   productos: { id: string; nombre: string }[];
   plantillas: PlantillaReceta[];
+  puedeRenombrar?: boolean;
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
@@ -71,7 +78,7 @@ export default function NuevaReceta({
     () => pacientes.map((p) => ({ value: p.id, label: p.nombre })),
     [pacientes],
   );
-  // Mapa nombre(min)→id para ligar el medicamento al producto del inventario.
+  // Mapa nombre(min)â†’id para ligar el medicamento al producto del inventario.
   const productoPorNombre = useMemo(() => {
     const m = new Map<string, string>();
     for (const p of productos) m.set(p.nombre.trim().toLowerCase(), p.id);
@@ -84,6 +91,10 @@ export default function NuevaReceta({
   const [metricas, setMetricas] = useState<Record<string, string>>({});
   const [inbodyMsg, setInbodyMsg] = useState<string | null>(null);
   const [inbodyLoading, setInbodyLoading] = useState(false);
+  const solicitudInBody = useRef(0);
+  function cambiarPaciente(id: string) {
+    solicitudInBody.current++; setPacienteId(id); setMetricas({}); setInbodyMsg(null); setInbodyLoading(false);
+  }
   const inbodyInputRef = useRef<HTMLInputElement>(null);
 
   function cargarUltimoInBody() {
@@ -92,13 +103,15 @@ export default function NuevaReceta({
       return;
     }
     setInbodyMsg(null);
+    const solicitud = ++solicitudInBody.current;
     startTransition(async () => {
       const res = await ultimoInBody(pacienteId);
+      if (solicitud !== solicitudInBody.current) return;
       if (!res.ok || !res.datos) {
         setInbodyMsg(res.error ?? "Sin datos.");
         return;
       }
-      setMetricas((p) => ({ ...p, ...mapInBodyGuardado(res.datos!) }));
+      setMetricas(mapInBodyGuardado(res.datos!));
       setInbodyMsg(
         "Cargado del último InBody" +
           (res.fecha ? " (" + fechaSinaloa(res.fecha) + ")" : "") +
@@ -115,6 +128,7 @@ export default function NuevaReceta({
       return;
     }
     setInbodyMsg(null);
+    const solicitud = ++solicitudInBody.current;
     setInbodyLoading(true);
     const supabase = createClient();
     const path = `inbody/${pacienteId}/${Date.now()}-${file.name}`;
@@ -122,18 +136,20 @@ export default function NuevaReceta({
       .from("archivos")
       .upload(path, file);
     if (inbodyInputRef.current) inbodyInputRef.current.value = "";
+    if (solicitud !== solicitudInBody.current) return;
     if (upErr) {
       setInbodyMsg(upErr.message);
       setInbodyLoading(false);
       return;
     }
     const res = await extraerInBody(path);
+    if (solicitud !== solicitudInBody.current) return;
     setInbodyLoading(false);
     if (!res.ok || !res.datos) {
       setInbodyMsg(res.error ?? "No se pudo leer el InBody.");
       return;
     }
-    setMetricas((p) => ({ ...p, ...mapInBodyCrudo(res.datos!) }));
+    setMetricas(mapInBodyCrudo(res.datos!));
     setInbodyMsg("Datos cargados desde la foto del InBody.");
   }
   const [msg, setMsg] = useState<string | null>(null);
@@ -148,6 +164,7 @@ export default function NuevaReceta({
       indicaciones: item.indicaciones,
     })));
     setFaseTexto(plantilla.fase_texto);
+    setFase(plantilla.fases.length ? String(plantilla.fases[0]) : "");
     // La carpeta manda para archivar; la etiqueta impresa viaja aparte.
     if (plantilla.fases.length > 0) setFase(String(plantilla.fases[0]));
     setMsg(null);
@@ -195,7 +212,7 @@ export default function NuevaReceta({
 
   return (
     <div className="mb-6 rounded-xl bg-white p-5 ring-1 ring-zinc-200">
-      <SelectorPlantillas plantillas={plantillas} onAplicar={aplicarPlantilla} />
+      <SelectorPlantillas plantillas={plantillas} onAplicar={aplicarPlantilla} puedeRenombrar={puedeRenombrar} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -205,16 +222,16 @@ export default function NuevaReceta({
           <ComboBuscador
             opciones={opcionesPaciente}
             value={pacienteId}
-            onChange={setPacienteId}
+            onChange={cambiarPaciente}
             placeholder="Busca al paciente por nombre…"
           />
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-zinc-600">
-            Fase
+            Fase *
           </label>
           <select value={fase} onChange={(e) => setFase(e.target.value)} className={input}>
-            <option value="">—</option>
+            <option value="">Selecciona la fase</option>
             {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
                 Fase {n}
@@ -225,7 +242,7 @@ export default function NuevaReceta({
         <label className="sm:col-span-2 text-xs font-medium text-zinc-600">
           Fase y duración que aparecerán en la receta
           <input className={`${input} mt-1`} value={faseTexto ?? ""} maxLength={MAX_TEXTO_FASE}
-            placeholder={fase ? `FASE ${fase}: 21 días` : "FASE 2: 21 días"}
+            placeholder={fase ? `FASE ${fase}: escribe la duración` : "Selecciona fase y escribe su duración"}
             onChange={(e) => setFaseTexto(e.target.value)} />
           <span className="mt-1 block font-normal">Escribe la duración indicada para esta fase. Los días de cada medicamento van por separado.</span>
         </label>

@@ -35,6 +35,7 @@ export default async function DashboardPage({
 }) {
   const usuario = await getUsuarioActual();
   const rol = usuario?.rol ?? "asistente";
+  const verImportes = ["admin","doctora"].includes(rol);
   const params = await searchParams;
   const areas = areasParaRol(rol);
   const areaActiva: AreaTrabajo = areas.includes(params.area as AreaTrabajo)
@@ -166,7 +167,7 @@ export default async function DashboardPage({
   let porMes: { mes: string; recetas: number; citas: number }[] = [];
   let ingresosMes: { mes: string; total: number }[] = [];
   if (verClinica && areaActiva === "consultorio") {
-    if (rol !== 'asistente') {
+    if (verImportes) {
       const desdeHoy = inicioDiaSinaloa().toISOString();
       const hastaHoy = new Date().toISOString();
       const { data, error, count } = await supabase.from('cobros').select('total', { count: 'exact' })
@@ -373,8 +374,8 @@ export default async function DashboardPage({
         <div className="order-3 flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi label="Ventas de hoy" value={String(ventasDiaCount)} />
-            <Kpi label="Total de hoy" value={money(totalDia)} />
-            <Kpi label="Últimos 14 días" value={money(totalSemana)} />
+            {verImportes && <Kpi label="Total de hoy" value={money(totalDia)} />}
+            {verImportes && <Kpi label="Últimos 14 días" value={money(totalSemana)} />}
             <Kpi
               label="Stock bajo"
               value={String(stockBajo.length)}
@@ -383,12 +384,12 @@ export default async function DashboardPage({
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel titulo="Ventas por día (14 días)">
+            {verImportes && <Panel titulo="Ventas por día (14 días)">
               <VentasDiaChart data={ventasPorDia} />
-            </Panel>
-            <Panel titulo="Ingresos por método de pago">
+            </Panel>}
+            {verImportes && <Panel titulo="Ingresos por método de pago">
               <MetodoChart data={porMetodo} />
-            </Panel>
+            </Panel>}
             <Panel titulo="Productos más vendidos">
               <TopProductosChart data={topProductos} />
             </Panel>
@@ -441,7 +442,7 @@ export default async function DashboardPage({
       {verClinica && areaActiva === "consultorio" && (
         <div className="order-2 space-y-4">
           <AgendaInicio />
-          {rol !== 'asistente' && <Kpi label="Ingresos del consultorio hoy" value={ingresosHoy === null ? 'No disponible' : money(ingresosHoy)} />}
+          {verImportes && <Kpi label="Ingresos del consultorio hoy" value={ingresosHoy === null ? 'No disponible' : money(ingresosHoy)} />}
           {citasPorConfirmar > 0 && (
             <Link
               href="/agenda"
@@ -555,9 +556,9 @@ export default async function DashboardPage({
             <Panel titulo="Pacientes por fase">
               <PacientesFaseChart data={pacientesFase} />
             </Panel>
-            <Panel titulo="Ingresos del consultorio por mes">
+            {verImportes && <Panel titulo="Ingresos del consultorio por mes">
               <IngresosMesChart data={ingresosMes} />
-            </Panel>
+            </Panel>}
             <div className="lg:col-span-2">
               <Panel titulo="Recetas y citas por mes (12 meses)">
                 <PorMesChart data={porMes} />

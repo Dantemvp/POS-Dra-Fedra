@@ -17,6 +17,7 @@ type Receta = {
   folio: number;
   fecha: string;
   fase: number | null;
+  es_historico: boolean | null;
   ajustes_impresion: Record<string, unknown> | null;
   metricas: Record<string, unknown> | null;
   pacientes: {
@@ -48,7 +49,7 @@ export default async function RecetaPrint({
   const { data } = await supabase
     .from("recetas")
     .select(
-      "id, folio, fecha, fase, ajustes_impresion, metricas, pacientes(id, nombre, apellidos, fecha_nac), receta_items(id, medicamento, dosis, duracion_dias, indicaciones)",
+      "id, folio, fecha, fase, es_historico, ajustes_impresion, metricas, pacientes(id, nombre, apellidos, fecha_nac), receta_items(id, medicamento, dosis, duracion_dias, indicaciones)",
     )
     .eq("id", id)
     .order("orden", { referencedTable: "receta_items", ascending: true })
@@ -91,7 +92,7 @@ export default async function RecetaPrint({
           ← {usuario?.rol === "asistente" ? "Expediente" : "Recetas"}
         </Link>
       </div>
-      <AjustadorReceta recetaId={r.id} nombre={nombre} edad={edad} fecha={fecha} folio={r.folio} fase={r.fase} items={r.receta_items} ajustes={r.ajustes_impresion} metricasReceta={r.metricas} plantillas={plantillas} puedeAjustar={puedeAjustar} />
+      <AjustadorReceta recetaId={r.id} nombre={nombre} edad={edad} fecha={fecha} folio={r.folio} fase={r.fase} items={r.receta_items} ajustes={r.ajustes_impresion} metricasReceta={r.metricas} plantillas={plantillas} puedeAjustar={puedeAjustar} historica={r.es_historico === true} />
     </div>
   );
 }

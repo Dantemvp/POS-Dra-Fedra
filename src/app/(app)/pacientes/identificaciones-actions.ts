@@ -38,9 +38,29 @@ export async function subirIdentificacion(form: FormData) {
     const nombre = `${tipo}-${crypto.randomUUID()}.${formato.extension}`;
     const { error } = await supabase.storage.from(BUCKET_IDENTIFICACIONES).upload(`pacientes/${pacienteId}/${nombre}`, bytes, { contentType: formato.mime, upsert: false });
     if (error) return { ok: false as const, error: "No se pudo guardar la identificación. Conserva el archivo e intenta de nuevo; si continúa, pide revisar el espacio privado." };
+    const anterior = String(form.get('reemplazar') ?? '');
+    let aviso = '';
+    if (anterior) {
+      if (!nombreIdentificacionValido(anterior) || anterior.split('-')[0] !== tipo) aviso = 'La nueva carga se guardó; revisa el archivo anterior antes de eliminarlo.';
+      else {
+        const borrado = await supabase.storage.from(BUCKET_IDENTIFICACIONES).remove([`pacientes/${pacienteId}/${anterior}`]);
+        if (borrado.error || !borrado.data?.length) aviso = 'La nueva carga se guardó, pero no se pudo borrar la anterior. Conservamos ambas para que las revises.';
+      }
+    }
     revalidatePath(`/pacientes/${pacienteId}`);
-    return { ok: true as const, nombre };
+    return { ok: true as const, nombre, aviso };
   } catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : "No se pudo cargar la identificación." }; }
+}
+
+export async function eliminarIdentificacion(pacienteId: string, nombre: string) {
+  try {
+    if (!nombreIdentificacionValido(nombre)) throw new Error('Archivo no válido.');
+    const supabase = await acceso(pacienteId);
+    const { data, error } = await supabase.storage.from(BUCKET_IDENTIFICACIONES).remove([`pacientes/${pacienteId}/${nombre}`]);
+    if (error || !data?.length) throw new Error('No se pudo confirmar la eliminación. Actualiza la lista antes de reintentar.');
+    revalidatePath(`/pacientes/${pacienteId}`);
+    return { ok: true as const };
+  } catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : 'No se pudo eliminar.' }; }
 }
 
 export async function abrirIdentificacion(pacienteId: string, nombre: string) {

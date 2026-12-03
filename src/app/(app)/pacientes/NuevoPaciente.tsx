@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import FechaNacimiento from "@/components/FechaNacimiento";
 import { crearPaciente, type Result } from "./actions";
 
 const inicial: Result = { ok: false };
@@ -36,8 +37,7 @@ export default function NuevoPaciente() {
             <input name="apellidos" className={input} />
           </div>
           <div>
-            <label className={label}>Fecha de nacimiento</label>
-            <input name="fecha_nac" type="date" className={input} />
+            <FechaNacimiento name="fecha_nac" />
           </div>
           <div>
             <label className={label}>Sexo</label>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioActual } from "@/lib/auth";
 import Archivos, { type ArchivoVista } from "./Archivos";
+import { puedeModificarInventario } from "@/lib/permisos-inventario";
 import EditarProducto from "./EditarProducto";
 import EliminarProducto from "./EliminarProducto";
 
@@ -98,7 +99,7 @@ export default async function ProductoDetalle({
         </div>
       </div>
 
-      <div className="mb-6">
+      {puedeModificarInventario(usuario?.rol) && <div className="mb-6">
         <EditarProducto
           producto={{
             id: p.id,
@@ -111,7 +112,7 @@ export default async function ProductoDetalle({
             codigo_barras: p.codigo_barras,
           }}
         />
-      </div>
+      </div>}
 
       <Archivos productoId={p.id} archivos={archivos} />
 

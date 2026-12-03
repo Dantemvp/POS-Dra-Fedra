@@ -12,7 +12,7 @@ export default async function UsuariosPage() {
   const admin = createAdminClient();
   const { data } = await admin
     .from("usuarios")
-    .select("id, auth_uid, nombre, email, rol, activo, creado_en")
+    .select("id, auth_uid, nombre, email, usuario, rol, activo, creado_en")
     .order("creado_en", { ascending: true });
 
   const usuarios = (data ?? []) as UsuarioRow[];

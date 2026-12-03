@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { iniciarSesion } from "./actions";
 import { APP_VERSION } from "@/lib/version";
 
 export default function LoginPage() {
@@ -17,17 +17,14 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const resultado = await iniciarSesion(email, password);
     setLoading(false);
-    if (error) {
-      setError("Correo o contraseña incorrectos.");
+    if (!resultado.ok) {
+      setError(resultado.error ?? "Usuario o contraseña incorrectos.");
       return;
     }
-    router.replace("/dashboard");
+    const destino = new URLSearchParams(window.location.search).get("next");
+    router.replace(destino?.startsWith("/") && !destino.startsWith("//") && !destino.includes("\\") ? destino : "/dashboard");
     router.refresh();
   }
 
@@ -54,15 +51,15 @@ export default function LoginPage() {
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
-              Correo
+              Usuario o correo
             </label>
             <input
-              type="email"
+              type="text" autoComplete="username"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 outline-none focus:border-zinc-900"
-              placeholder="tu@correo.com"
+              placeholder="Tu usuario o correo"
             />
           </div>
           <div>
@@ -70,7 +67,7 @@ export default function LoginPage() {
               Contraseña
             </label>
             <input
-              type="password"
+              type="password" autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

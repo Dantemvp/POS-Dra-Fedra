@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import FechaNacimiento from "@/components/FechaNacimiento";
 import CamposHistoria from "@/components/CamposHistoria";
 import ThemeToggle from "@/components/ThemeToggle";
 import { campoVisible, type CampoHistoria } from "@/lib/historia-campos";
-import { MAX_RESPUESTAS_BYTES, textoRespuestasRemotas, validarArchivoRemoto, type RespuestasRemotas } from "@/lib/historia-remota";
+import { erroresIdentidadRemota, tituloRemoto, MAX_RESPUESTAS_BYTES, textoRespuestasRemotas, validarArchivoRemoto, type RespuestasRemotas } from "@/lib/historia-remota";
 
 export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria[] }) {
   const secciones = [...new Set(campos.map(c => c.seccion ?? "Datos"))];
+  const [intento, setIntento] = useState(false);
+  const [recuperacion, setRecuperacion] = useState(0);
   const [paso, setPaso] = useState(0);
   const [nombre, setNombre] = useState("");
   const [nacimiento, setNacimiento] = useState("");
@@ -27,6 +30,11 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
   }, [modificado]);
 
   function cambiarPaso(siguiente: number) {
+    if (siguiente > paso && paso === 0) {
+      setIntento(true);
+      const errores = erroresIdentidadRemota(nacimiento, sexo);
+      if (errores.nacimiento || errores.sexo) { setMensaje("Completa una fecha de nacimiento válida y selecciona tu sexo."); return; }
+    }
     setPaso(siguiente); setMensaje("");
     requestAnimationFrame(() => { titulo.current?.focus(); window.scrollTo({ top: 0, behavior: "instant" }); });
   }
@@ -42,6 +50,7 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
   async function devolver(compartir: boolean) {
     setMensaje("");
     try {
+      if (compartir && Object.values(erroresIdentidadRemota(nacimiento, sexo)).some(Boolean)) { cambiarPaso(0); setIntento(true); setMensaje("Completa nacimiento y sexo antes de devolver tus respuestas."); return; }
       const contenido = JSON.stringify(archivo(), null, 2);
       const file = new File([contenido], "respuestas-fedra.json", { type: "application/json" });
       if (compartir && navigator.canShare?.({ files: [file] }) && navigator.share) {
@@ -57,6 +66,7 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
   }
   async function copiar() {
     try {
+      if (Object.values(erroresIdentidadRemota(nacimiento, sexo)).some(Boolean)) { cambiarPaso(0); setIntento(true); setMensaje("Completa nacimiento y sexo antes de devolver tus respuestas."); return; }
       const resumen = textoRespuestasRemotas(archivo(), campos); setTexto(resumen);
       try { await navigator.clipboard.writeText(resumen); setMensaje("Respuestas copiadas. Pégalas en tu chat con el consultorio."); }
       catch { setMensaje("Selecciona y copia el texto de abajo para pegarlo en tu chat."); }
@@ -68,6 +78,7 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
       if (file.size > MAX_RESPUESTAS_BYTES) throw new Error("El archivo supera 64 KB.");
       const previo = validarArchivoRemoto(await file.text(), campos);
       if (modificado && !window.confirm("¿Reemplazar lo que llevas contestado por el archivo?")) return;
+      setRecuperacion(v => v + 1); setIntento(false); cambiarPaso(0);
       setNombre(previo.nombre); setNacimiento(previo.fecha_nac ?? ""); setSexo(previo.sexo); setValores(previo.respuestas); setTexto("");
       setMensaje("Respuestas recuperadas en este formulario. Puedes seguir contestando.");
     } catch (e) { setMensaje(e instanceof Error ? e.message : "No se pudo abrir el archivo."); }
@@ -77,19 +88,19 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
   const input = "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-3 text-zinc-900";
   return <main className="mx-auto min-h-screen max-w-2xl px-4 py-6 sm:py-10">
     <header className="mb-6 flex items-start justify-between gap-4"><div><p className="text-sm text-zinc-500">Dra. Fedra Aldama</p><h1 className="mt-1 text-2xl font-semibold text-zinc-900">Preguntas para tu consulta</h1></div><ThemeToggle /></header>
-    <p className="mb-2 text-sm text-zinc-600">Contesta lo que puedas. Si no sabes una respuesta, déjala pendiente; el consultorio te ayudará.</p>
+    <p className="mb-2 text-sm text-zinc-600">Completa tu fecha de nacimiento y sexo para continuar. En las demás preguntas puedes dejar pendiente lo que no sepas.</p>
     <p className="mb-5 text-xs text-zinc-500">Tus respuestas permanecen en esta pestaña hasta que cierres o recargues. Descarga el archivo para continuar después o devolverlo al consultorio. Este formulario no envía respuestas por sí solo.</p>
     <div className="mb-5 flex flex-wrap gap-2">
       <label className={`${boton} cursor-pointer`}>Continuar con archivo<input type="file" accept="application/json,.json" className="sr-only" onChange={e => { void continuar(e.target.files?.[0]); e.target.value = ""; }} /></label>
       <button type="button" className={boton} onClick={() => void devolver(false)}>Descargar avance</button>
     </div>
-    <p className="mb-3 text-xs text-zinc-500" aria-live="polite">Paso {paso+1} de {total}. Puedes omitir preguntas.</p>
+    <p className="mb-3 text-xs text-zinc-500" aria-live="polite">Paso {paso+1} de {total}. Nacimiento y sexo son obligatorios.</p>
     <section className="rounded-2xl bg-white p-5 ring-1 ring-zinc-200 sm:p-7">
-      <h2 ref={titulo} tabIndex={-1} className="mb-5 text-lg font-semibold text-zinc-900 outline-none">{paso === 0 ? "Tus datos" : paso === total-1 ? "Devolver tus respuestas" : secciones[paso-1]}</h2>
+      <h2 ref={titulo} tabIndex={-1} className="mb-5 text-lg font-semibold text-zinc-900 outline-none">{paso === 0 ? "Tus datos" : paso === total-1 ? "Devolver tus respuestas" : tituloRemoto(secciones[paso-1])}</h2>
       {paso === 0 ? <div className="space-y-4">
         <label className="block text-sm text-zinc-700">Nombre completo<input className={input} value={nombre} maxLength={200} autoComplete="name" onChange={e => setNombre(e.target.value)} /></label>
-        <label className="block text-sm text-zinc-700">Fecha de nacimiento (opcional)<input className={input} type="date" value={nacimiento} autoComplete="bday" onChange={e => setNacimiento(e.target.value)} /></label>
-        <label className="block text-sm text-zinc-700">Sexo (opcional)<select className={input} value={sexo ?? ""} onChange={e => setSexo(e.target.value ? e.target.value as "F"|"M" : null)}><option value="">Sin responder</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>
+        <FechaNacimiento key={recuperacion} defaultValue={nacimiento} onChange={setNacimiento} required invalid={intento && erroresIdentidadRemota(nacimiento,sexo).nacimiento} />
+        <label className="block text-sm text-zinc-700">Sexo *<select required aria-invalid={intento && !sexo || undefined} className={input.replace("border-zinc-300", intento && !sexo ? "border-red-600" : "border-zinc-300")} value={sexo ?? ""} onChange={e => setSexo(e.target.value ? e.target.value as "F"|"M" : null)}><option value="">Sin responder</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>
       </div> : paso === total-1 ? <div className="space-y-4">
         <p className="text-sm text-zinc-700">Responde a tu conversación con el consultorio. Puedes compartir el archivo o copiar el texto; la asistente lo revisará contigo.</p>
         <p className="text-sm text-zinc-600">Nombre declarado: {nombre || "Pendiente"}. Respuestas: {Object.keys(valores).filter(id => campoVisible(campos.find(c => c.id === id)!, valores, sexo) && valores[id] != null && valores[id] !== "").length}.</p>

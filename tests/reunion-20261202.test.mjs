@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+import { leerMigracion } from './fixtures/nom004.mjs';
+import { fechaNacimientoValida } from '../src/lib/fecha-nacimiento.ts';
+import { pesosSolicitados } from '../src/lib/pesos-solicitados.ts';
+import { errorFaseReceta } from '../src/lib/fase-receta.ts';
+import { erroresIdentidadRemota, tituloRemoto } from '../src/lib/historia-remota.ts';
+import { usuarioAccesoValido } from '../src/lib/usuario-acceso.ts';
+
+test('P01/F01: día mayor de 12, bisiesto, fechas imposibles y futuro',()=>{
+ assert.equal(fechaNacimientoValida('1994-06-27'),true);
+ assert.equal(fechaNacimientoValida('2000-02-29'),true);
+ for(const v of ['1999-02-29','2000-13-27','27/06/1994','2100-01-01','', '2000-04-31']) assert.equal(fechaNacimientoValida(v),false,v);
+ assert.deepEqual(erroresIdentidadRemota('1994-06-27','F'),{nacimiento:false,sexo:false});
+ assert.deepEqual(erroresIdentidadRemota('',null),{nacimiento:true,sexo:true});
+ assert.equal(tituloRemoto('II. Antecedentes heredofamiliares'),'En tu familia');
+ assert.equal(tituloRemoto('III. Personales no patológicos'),'En tu persona');
+});
+test('R01/R02/A01: fórmula exacta con entrada en cm; fase coherente y alias',()=>{
+ const r=pesosSolicitados(164); assert.ok(Math.abs(r.maximo-66.97104)<1e-10); assert.ok(Math.abs(r.sugerido-64.97104)<1e-10);
+ for(const v of [null,'',1.64,'texto',Infinity,0])assert.equal(pesosSolicitados(v),null);
+ assert.equal(errorFaseReceta(1,'Fase 1: 21 días'),null);
+ for(const [f,t] of [[null,''],[1,'21 días'],[1,'Fase 2: 21 días'],[1,'Fase 1']])assert.ok(errorFaseReceta(f,t));
+ for(const v of ['alexa','tania','xithlaly'])assert.equal(usuarioAccesoValido(v),true);
+ for(const v of ['ALEXA','al exa','x','../admin'])assert.equal(usuarioAccesoValido(v),false);
+});
+
+const uid='00000000-0000-0000-0000-000000000001';
+const producto='00000000-0000-0000-0000-000000000003';
+const paciente='00000000-0000-0000-0000-000000000004';
+async function base(t) {
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`create role authenticated;create role anon;create role service_role;create schema auth;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.uid',true),'')::uuid$$;`);
+ await db.exec(leerMigracion('20260529000001_esquema_inicial.sql').replace('create extension if not exists "pgcrypto";',''));
+ await db.exec("alter type rol_usuario add value 'gerente'");
+ await db.exec(leerMigracion('20260529000002_rls_y_roles.sql'));
+ await db.exec(leerMigracion('20260606000019_migracion_legacy_esquema.sql'));
+ await db.exec(leerMigracion('20260606000021_endurecer_rls.sql'));
+ await db.exec(leerMigracion('20260624000027_rol_gerente_permisos.sql'));
+ await db.exec(`grant usage on schema public,auth to authenticated;
+ grant select,insert,update,delete on all tables in schema public to authenticated;
+ grant usage,select on all sequences in schema public to authenticated;
+ insert into usuarios(id,auth_uid,nombre,email,rol) values('${uid}','${uid}','Colaboradora ficticia','ficticia@example.invalid','gerente');
+ insert into productos(id,nombre,precio_venta) values('${producto}','Producto ficticio',100);
+ insert into pacientes(id,nombre) values('${paciente}','Paciente ficticio');
+ insert into lotes(producto_id,cantidad_actual) values('${producto}',5);
+ select set_config('request.uid','${uid}',false);`);
+ await db.exec(leerMigracion('20261203000050_permisos_inventario_gastos.sql'));
+ return db;
+}
+test('A02/V02: gerente no ajusta por RPC ni tabla; sí vende con precio de catálogo, atribución y pago mixto',async t=>{
+ const db=await base(t);
+ await db.exec('set role authenticated');
+ await assert.rejects(db.query('select registrar_entrada_inventario($1,1)',[producto]),/permiso/);
+ await db.query('update lotes set cantidad_actual=999');
+ assert.equal(Number((await db.query('select cantidad_actual from lotes')).rows[0].cantidad_actual),5);
+ await assert.rejects(db.query('insert into lotes(producto_id,cantidad_actual) values($1,99)',[producto]),/row-level/);
+ assert.equal((await db.query('select * from audit_log')).rows.length,0);
+ assert.equal((await db.query('select * from movimientos_inv')).rows.length,0);
+ const items=JSON.stringify([{producto_id:producto,cantidad:2,precio_unit:1}]);
+ await db.query("select * from registrar_venta($1,'efectivo',null,$2)",[items,JSON.stringify([{metodo:'efectivo',monto:50},{metodo:'tarjeta',monto:150}])]);
+ assert.equal(Number((await db.query('select cantidad_actual from lotes')).rows[0].cantidad_actual),3);
+ const v=(await db.query('select total,usuario_id from ventas')).rows[0];assert.equal(Number(v.total),200);assert.equal(v.usuario_id,uid);
+ assert.equal((await db.query('select * from pagos')).rows.length,2);
+ await assert.rejects(db.query("select * from registrar_venta($1,'efectivo')",[JSON.stringify([{producto_id:producto,cantidad:-1}])]),/Cantidad/);
+ await assert.rejects(db.query('select cancelar_venta(id) from ventas'),/Solo Fedra/);
+ assert.equal((await db.query('select estado from ventas')).rows[0].estado,'pagada');
+ await db.exec('reset role');
+ assert.equal(Number((await db.query('select sum(cantidad) n from movimientos_inv')).rows[0].n),2);
+ await db.exec("update usuarios set activo=false;set role authenticated");
+ await assert.rejects(db.query("select * from registrar_venta($1,'efectivo')",[items]),/permiso/);
+});
+test('A02/D01: registrar gasto no mueve stock; recibir compra exige Fedra',async t=>{
+ const db=await base(t);await db.exec('set role authenticated');
+ await db.query("insert into gastos_farmacia(proveedor,fecha,importe,usuario_id) values('Prueba',current_date,123,$1)",[uid]);
+ assert.equal(Number((await db.query('select cantidad_actual from lotes')).rows[0].cantidad_actual),5);
+ await assert.rejects(db.query("select registrar_compra('Prueba','F1',current_date,$1)",[JSON.stringify([{producto_id:producto,cantidad:1,costo:10}])]),/Solo Fedra/);
+ await db.exec("reset role;update usuarios set rol='admin';set role authenticated");
+ await db.query('select registrar_entrada_inventario($1,1)',[producto]);
+ assert.equal(Number((await db.query('select sum(cantidad_actual) n from lotes')).rows[0].n),6);
+});
+test('R02/R04/A01: receta atómica, fase/duración obligatorias, títulos sin tocar contenido y alias único',async t=>{
+ const db=await base(t);
+ await db.exec('alter table recetas add column if not exists es_historico boolean default false;alter table recetas add column metricas jsonb;alter table recetas add column ajustes_impresion jsonb;alter table receta_items add column orden int');
+ await db.exec(leerMigracion('20260915000045_plantillas_receta.sql'));
+ await db.exec(leerMigracion('20261203000052_recetas_revisadas.sql'));
+ await db.exec(leerMigracion('20261203000053_usuarios_acceso.sql'));
+ await db.exec('grant select on plantillas_receta to authenticated;set role authenticated');
+ const items=JSON.stringify([{medicamento:'Ejemplo A',dosis:'Texto ficticio',indicaciones:'',duracion_dias:21},{medicamento:'Ejemplo B',dosis:'Texto ficticio',indicaciones:'',duracion_dias:21}]);
+ const crear=(fase,texto,item=items)=>db.query('select crear_receta_revisada($1,$2,$3,null,$4) id',[paciente,fase,item,texto]);
+ await assert.rejects(crear(null,''),/fase/);await assert.rejects(crear(1,'Fase 2: 21 días'),/fase/);
+ await assert.rejects(crear(1,'Fase 1: 21 días',JSON.stringify([{medicamento:''}])));
+ assert.equal((await db.query('select * from recetas')).rows.length,0);
+ await assert.rejects(db.query('insert into recetas(paciente_id,es_historico) values($1,true)',[paciente]),/histórica/);
+ await crear(1,'Fase 1: 21 días');assert.deepEqual((await db.query('select medicamento from receta_items order by orden')).rows.map(r=>r.medicamento),['Ejemplo A','Ejemplo B']);
+ await db.query('update receta_items set producto_id=$1 where orden=0',[producto]);
+ await db.query("update receta_items set medicamento='Otro texto clínico' where orden=0");
+ assert.equal((await db.query('select producto_id from receta_items where orden=0')).rows[0].producto_id,null);
+ const folio=(await db.query('select folio from recetas')).rows[0].folio;
+ const surtir=await db.query('select * from productos_de_receta($1)',[folio]);assert.equal(surtir.rows[0].producto_id,null);assert.equal(surtir.rows[0].medicamento,'Otro texto clínico');
+ const p=(await db.query('select * from plantillas_receta limit 1')).rows[0];
+ await assert.rejects(db.query('select renombrar_plantilla_receta($1,$2,$3)',[p.id,p.nombre,'Título nuevo']),/Solo Fedra/);
+ await db.exec("reset role;update usuarios set rol='admin';set role authenticated");
+ await db.query('select renombrar_plantilla_receta($1,$2,$3)',[p.id,p.nombre,'Título nuevo']);
+ const nuevo=(await db.query('select * from plantillas_receta where id=$1',[p.id])).rows[0];assert.equal(nuevo.nombre,'Título nuevo');assert.deepEqual(nuevo.items,p.items);
+ await assert.rejects(db.query('select renombrar_plantilla_receta($1,$2,$3)',[p.id,p.nombre,'Otro']),/cambió/);
+ await db.exec("reset role;update usuarios set usuario='alexa';");
+ await assert.rejects(db.exec("insert into usuarios(nombre,email,rol,usuario) values('Otra','otra@example.invalid','gerente','alexa')"),/unique/);
+});
+
+test('P02: clínica elimina solo documentos del bucket y paciente autorizado; farmacia no elimina',async t=>{
+ const db=await base(t);
+ await db.exec(`create schema storage;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text);
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
+ await db.exec(leerMigracion('20261113000049_identificaciones_pacientes.sql'));
+ await db.exec(leerMigracion('20261203000051_corregir_identificaciones.sql'));
+ const nombre=`pacientes/${paciente}/frente-${uid}.jpg`;
+ await db.query("insert into storage.objects(bucket_id,name) values('identificaciones-pacientes',$1)",[nombre]);
+ await db.exec("update usuarios set rol='farmacia';set role authenticated");
+ assert.equal((await db.query('delete from storage.objects returning id')).rows.length,0);
+ await db.exec("reset role;update usuarios set rol='gerente';set role authenticated");
+ assert.equal((await db.query('delete from storage.objects returning id')).rows.length,1);
+});

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getUsuarioActual } from "@/lib/auth";
 import NuevaReceta from "./NuevaReceta";
 import ListaRecetas, { type RecetaLista } from "./ListaRecetas";
 import type { PlantillaReceta } from "./plantillas";
@@ -13,6 +14,7 @@ type Receta = {
 };
 
 export default async function RecetasPage() {
+  const usuario = await getUsuarioActual();
   const supabase = await createClient();
 
   const { data: pacientesData } = await supabase
@@ -72,7 +74,7 @@ export default async function RecetasPage() {
         Genera una receta pre-llenada lista para imprimir.
       </p>
 
-      <NuevaReceta pacientes={pacientes} productos={productos} plantillas={plantillas} />
+      <NuevaReceta pacientes={pacientes} productos={productos} plantillas={plantillas} puedeRenombrar={!!usuario && ["admin","doctora"].includes(usuario.rol)} />
 
       <ListaRecetas recetas={recetas} />
     </div>

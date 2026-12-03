@@ -1,5 +1,6 @@
 "use server";
 
+import { usuarioAccesoValido } from "@/lib/usuario-acceso";
 import { revalidatePath } from "next/cache";
 import { getUsuarioActual } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,7 +31,9 @@ export async function crearUsuario(
   if (no) return no;
 
   const nombre = String(formData.get("nombre") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const usuario = String(formData.get("usuario") ?? "").trim().toLowerCase();
+  if (usuario && !usuarioAccesoValido(usuario)) return {ok:false,error:"Usa de 3 a 32 letras, números, punto, guion o guion bajo; empieza con una letra."};
+  const email = String(formData.get("email") ?? "").trim().toLowerCase() || (usuario ? `${usuario}@usuarios.fedra.invalid` : "");
   const password = String(formData.get("password") ?? "");
   const rol = String(formData.get("rol") ?? "asistente") as Rol;
 
@@ -54,10 +57,10 @@ export async function crearUsuario(
   const { error: e2 } = await admin
     .from("usuarios")
     .upsert(
-      { auth_uid: data.user!.id, email, nombre, rol, activo: true },
+      { auth_uid: data.user!.id, email, nombre, rol, usuario: usuario || null, activo: true },
       { onConflict: "auth_uid" },
     );
-  if (e2) return { ok: false, error: e2.message };
+  if (e2) { await admin.auth.admin.deleteUser(data.user!.id); return { ok: false, error: e2.message }; }
 
   revalidatePath("/usuarios");
   return { ok: true };

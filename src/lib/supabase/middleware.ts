@@ -4,11 +4,13 @@ import { NextResponse, type NextRequest } from "next/server";
 // Roles permitidos por prefijo de ruta. Si una ruta protegida no aparece aquí,
 // queda permitida para cualquier usuario autenticado (ej. /dashboard).
 const RUTAS_ROL: { prefijo: string; roles: string[] }[] = [
-  { prefijo: "/inventario", roles: ["admin", "farmacia", "gerente"] },
-  { prefijo: "/compras", roles: ["admin", "farmacia", "gerente"] },
+  { prefijo: "/inventario", roles: ["admin", "farmacia", "gerente", "doctora", "asistente"] },
+  { prefijo: "/compras", roles: ["admin", "farmacia", "gerente", "doctora", "asistente"] },
   { prefijo: "/ventas", roles: ["admin", "farmacia", "gerente"] },
   { prefijo: "/caja", roles: ["admin", "farmacia", "gerente"] },
+  { prefijo: "/cortes/resumen", roles: ["admin", "doctora"] },
   { prefijo: "/cortes", roles: ["admin", "doctora", "gerente"] },
+  { prefijo: "/captura-identificacion", roles: ["admin", "doctora", "asistente", "gerente"] },
   { prefijo: "/pacientes", roles: ["admin", "doctora", "asistente", "gerente"] },
   { prefijo: "/agenda", roles: ["admin", "doctora", "asistente", "gerente"] },
   // La asistente consulta e imprime una receta desde el expediente del
@@ -66,6 +68,8 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next",request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
 
@@ -82,11 +86,11 @@ export async function updateSession(request: NextRequest) {
     if (regla) {
       const { data: fila } = await supabase
         .from("usuarios")
-        .select("rol")
+        .select("rol, activo")
         .eq("auth_uid", user.id)
         .single();
       const rol = fila?.rol as string | undefined;
-      if (!rol || !regla.roles.includes(rol)) {
+      if (!fila?.activo || !rol || !regla.roles.includes(rol)) {
         const url = request.nextUrl.clone();
         url.pathname = "/dashboard";
         return NextResponse.redirect(url);

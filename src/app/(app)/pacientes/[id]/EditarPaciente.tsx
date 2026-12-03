@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import FechaNacimiento from "@/components/FechaNacimiento";
 import { editarPaciente } from "../actions";
 
-type Datos = { id: string; nombre: string; apellidos: string | null; telefono_wpp: string | null };
+type Datos = { id: string; nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null };
 
 export default function EditarPaciente({ paciente }: { paciente: Datos }) {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function EditarPaciente({ paciente }: { paciente: Datos }) {
             maxLength={name === "nombre" ? 150 : name === "apellidos" ? 200 : 25} disabled={pending}
             className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900" />
         </label>)}
+      <FechaNacimiento name="fecha_nac" defaultValue={paciente.fecha_nac ?? ""} disabled={pending} />
     </div>
     {mensaje && <p role="alert" className="text-sm text-red-700">{mensaje}</p>}
     <div className="flex gap-3">

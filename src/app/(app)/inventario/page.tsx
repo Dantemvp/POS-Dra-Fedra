@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { getUsuarioActual } from "@/lib/auth";
+import { puedeModificarInventario } from "@/lib/permisos-inventario";
 import FormsInventario from "./Forms";
 import TablaProductos from "./TablaProductos";
 import Link from 'next/link';
@@ -19,6 +21,7 @@ type Producto = {
 };
 
 export default async function InventarioPage({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+  const usuario = await getUsuarioActual();
   const aviso = claveAvisoInventario((await searchParams).aviso);
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -59,9 +62,9 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
         </div>
       </div>
 
-      <FormsInventario
+      {puedeModificarInventario(usuario?.rol) && <FormsInventario
         productos={conStock.map((p) => ({ id: p.id, nombre: p.nombre }))}
-      />
+      />}
 
       {aviso && <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white p-3 text-sm text-zinc-800"><p>{AVISOS_INVENTARIO[aviso]}: {mostrados.length} productos. Abre un producto para revisar sus lotes.</p><Link href="/inventario" className="min-h-11 content-center font-semibold underline">Ver todo el inventario</Link></div>}
 

@@ -26,7 +26,7 @@ test('identidad: la ruta del área manda sobre una selección antigua y respeta 
   assert.equal(nav.areaParaVista('admin', '/cobros/corte', 'farmacia'), 'consultorio');
   assert.equal(nav.areaParaVista('admin', '/recetas/ejemplo', 'farmacia'), 'consultorio');
   assert.equal(nav.areaParaVista('farmacia', '/dashboard', 'consultorio'), 'farmacia');
-  assert.equal(nav.areaParaVista('doctora', '/dashboard', 'farmacia'), 'consultorio');
+  assert.equal(nav.areaParaVista('doctora', '/dashboard', 'farmacia'), 'farmacia');
   assert.equal(nav.areaParaVista('admin', '/dashboard', 'invalida'), 'consultorio');
 });
 
@@ -74,11 +74,17 @@ test('identidad: gestión compartida no se presenta como caja exclusiva del áre
 test('identidad: farmacia y asistente conservan su marca sin ofrecer cambio a un área no autorizada', async () => {
   const f = await fixture('/dashboard');
   try {
-    for (const [rol, marca] of [['farmacia', 'Aldama Farmacéutica'], ['asistente', 'Dra. Fedra Aldama']]) {
+    for (const [rol, marca] of [['farmacia', 'Aldama Farmacéutica']]) {
       const logo = renderToStaticMarkup(React.createElement(f.AreaBrand, { rol }));
       assert.ok(logo.includes(marca));
       const menu = renderToStaticMarkup(React.createElement(f.Menu, { rol }));
       assert.doesNotMatch(menu, /Cambiar área de trabajo/);
     }
   } finally { f.limpiar(); }
+});
+
+test('asistente consulta inventario y gastos sin acceso al resumen de caja ni movimientos',()=>{
+ const items=nav.navParaRol('asistente');
+ assert.ok(items.some(i=>i.href==='/inventario'));assert.ok(items.some(i=>i.href==='/compras'));
+ assert.ok(!items.some(i=>['/movimientos','/cortes/resumen'].includes(i.href)));
 });

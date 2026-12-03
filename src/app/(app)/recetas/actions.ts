@@ -1,5 +1,6 @@
 "use server";
 
+import { errorFaseReceta } from "@/lib/fase-receta";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { limpiarAjustes, MAX_TEXTO_FASE, type AjustesImpresionReceta } from "./ajustes-impresion";
@@ -24,6 +25,8 @@ export async function guardarReceta(
   items: ItemRecetaEditable[],
   ajustes: AjustesImpresionReceta,
 ): Promise<Result> {
+  const faseError = errorFaseReceta(fase, ajustes.fase_texto);
+  if (faseError) return {ok:false,error:faseError};
   const supabase = await createClient();
   const limpios = items
     .map((item) => ({
@@ -91,6 +94,8 @@ export async function crearReceta(
   // receta imprima el texto de la doctora y no uno armado con el número.
   faseTexto: string | null = null,
 ): Promise<Result> {
+  const faseError = errorFaseReceta(fase,faseTexto);
+  if (faseError) return {ok:false,error:faseError};
   const supabase = await createClient();
 
   const limpios = items.filter((i) => i.medicamento.trim() !== "");
@@ -102,39 +107,19 @@ export async function crearReceta(
     Object.entries(metricas).filter(([, v]) => v !== "" && v != null),
   );
 
-  const { data: receta, error } = await supabase
-    .from("recetas")
-    .insert({
-      paciente_id: pacienteId,
-      fase,
-      estado: "emitida",
-      metricas: Object.keys(metricasLimpias).length ? metricasLimpias : null,
-      ajustes_impresion: faseTexto?.trim()
-        ? { fase_texto: faseTexto.trim().slice(0, MAX_TEXTO_FASE) }
-        : null,
-    })
-    .select("id")
-    .single();
-
-  if (error) return { ok: false, error: error.message };
-
-  const { error: itemsErr } = await supabase.from("receta_items").insert(
-    // `orden` manda en la impresión. Sin él todos los renglones quedaban en 0 y
-    // la receta salía con los medicamentos en cualquier orden, que importa
-    // cuando la combinación lleva una secuencia (ayuno, cena, escalamiento).
-    limpios.map((i, indice) => ({
-      receta_id: receta.id,
-      producto_id: i.producto_id ?? null,
-      medicamento: i.medicamento.trim(),
-      dosis: i.dosis.trim() || null,
-      duracion_dias: i.duracion_dias,
-      indicaciones: i.indicaciones.trim() || null,
-      orden: indice,
-    })),
-  );
-
-  if (itemsErr) return { ok: false, error: itemsErr.message };
-
+  const {data:id,error} = await supabase.rpc('crear_receta_revisada',{
+    p_paciente:pacienteId,p_fase:fase,p_etiqueta:faseTexto?.trim().slice(0,MAX_TEXTO_FASE),
+    p_metricas:Object.keys(metricasLimpias).length ? metricasLimpias : null,
+    p_items:limpios.map(i=>({...i,medicamento:i.medicamento.trim(),dosis:i.dosis.trim(),indicaciones:i.indicaciones.trim()})),
+  });
+  if(error) return {ok:false,error:error.message};
   revalidatePath("/recetas");
-  return { ok: true, id: receta.id };
+  return { ok: true, id };
+}
+
+export async function renombrarPlantilla(id:string,anterior:string,nombre:string):Promise<Result> {
+ const db=await createClient();
+ const {error}=await db.rpc('renombrar_plantilla_receta',{p_id:id,p_anterior:anterior,p_nombre:nombre.trim()});
+ if(error)return {ok:false,error:error.message};
+ revalidatePath('/recetas');return {ok:true};
 }
