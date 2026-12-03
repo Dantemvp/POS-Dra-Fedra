@@ -91,6 +91,7 @@ export default function CapturaIneGuiada({paciente,onEnviar,onCompleto,onReinici
   const boton='min-h-12 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 disabled:opacity-40';
   return <section className="ine-captura space-y-4" aria-label="Captura guiada de INE">
     <div className="rounded-xl bg-zinc-50 p-4"><p className="text-xs text-zinc-600">Expediente vinculado</p><p className="break-words font-semibold text-zinc-900">{paciente}</p></div>
+    {paso!=='completo'&&<p className="text-sm text-zinc-600">Mantén esta pantalla abierta hasta ver «INE enviada». Si la cierras o recargas antes, tendrás que tomar las fotos de nuevo.</p>}
     {paso==='completo'?<div role="status" className="rounded-xl bg-green-50 p-5 text-green-900"><h2 className="text-xl font-semibold">INE enviada</h2><p className="mt-2">El frente y el reverso quedaron vinculados a este expediente. Ya puedes volver a la computadora.</p></div>:<>
       <p className="text-sm font-semibold text-zinc-700">{paso==='resumen'?'3. Revisa y envía':lado==='frente'&&paso!=='voltear'?'1. Frente de la INE':'2. Reverso de la INE'}</p>
       {capturando&&<>

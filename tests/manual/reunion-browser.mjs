@@ -29,6 +29,11 @@ try {
  await page.getByRole('heading',{name:'En tu familia'}).waitFor();
  await page.getByRole('button',{name:'Siguiente',exact:true}).click();
  await page.getByRole('heading',{name:'En tu persona'}).waitFor();
+ await page.getByRole('button',{name:'Siguiente',exact:true}).click();await page.getByRole('heading',{name:'Salud ginecológica y embarazos'}).waitFor();
+ await page.getByRole('button',{name:'Siguiente',exact:true}).click();await page.getByRole('heading',{name:'En tu persona: enfermedades y tratamientos'}).waitFor();
+ for(let i=0;i<15&&!await page.getByRole('button',{name:'Siguiente',exact:true}).isDisabled();i++)await page.getByRole('button',{name:'Siguiente',exact:true}).click();
+ await page.getByRole('heading',{name:'¡Gracias por completar tus respuestas!'}).waitFor();assert.equal(await page.locator('.fedra-confeti span').count(),18);
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.fedra-confeti span').first().evaluate(e=>getComputedStyle(e).animationName),'none');await page.screenshot({path:path.join(destino,'cuestionario-completo.png'),fullPage:true});
  console.log('F01/F02: bloquea faltantes, acepta día 27, opcionales no bloquean y conserva apartados.');
 
  await page.goto(`${url}?vista=paciente`);
