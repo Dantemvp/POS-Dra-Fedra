@@ -102,11 +102,13 @@ export default function CuestionarioHistoria({ campos }: { campos: CampoHistoria
         <FechaNacimiento key={recuperacion} defaultValue={nacimiento} onChange={setNacimiento} required invalid={intento && erroresIdentidadRemota(nacimiento,sexo).nacimiento} />
         <label className="block text-sm text-zinc-700">Sexo *<select required aria-invalid={intento && !sexo || undefined} className={input.replace("border-zinc-300", intento && !sexo ? "border-red-600" : "border-zinc-300")} value={sexo ?? ""} onChange={e => setSexo(e.target.value ? e.target.value as "F"|"M" : null)}><option value="">Sin responder</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>
       </div> : paso === total-1 ? <div className="space-y-4">
+        <h3 className="text-lg font-semibold text-zinc-900">¡Gracias por completar tus respuestas!</h3>
+        <p className="text-sm text-zinc-600">Tu formulario está listo para compartir. El consultorio lo recibirá cuando envíes el archivo o el texto.</p>
         <p className="text-sm text-zinc-700">Responde a tu conversación con el consultorio. Puedes compartir el archivo o copiar el texto; la asistente lo revisará contigo.</p>
         <p className="text-sm text-zinc-600">Nombre declarado: {nombre || "Pendiente"}. Respuestas: {Object.keys(valores).filter(id => campoVisible(campos.find(c => c.id === id)!, valores, sexo) && valores[id] != null && valores[id] !== "").length}.</p>
         <div className="flex flex-wrap gap-2"><button type="button" className={boton} onClick={() => void devolver(true)}>Compartir archivo</button><button type="button" className={boton} onClick={() => void copiar()}>Copiar respuestas</button></div>
         {texto && <label className="block text-sm text-zinc-700">Texto para tu chat<textarea readOnly value={texto} className={`${input} min-h-48`} onFocus={e => e.target.select()} /></label>}
-      </div> : <CamposHistoria campos={campos.filter(c => c.seccion === secciones[paso-1])} valores={valores} sexo={sexo} onChange={(id,v) => setValores(prev => ({ ...prev, [id]: v }))} prefijo="remoto" mostrarSeccion={false} />}
+      </div> : <CamposHistoria campos={campos.filter(c => c.seccion === secciones[paso-1])} valores={valores} sexo={sexo} onChange={(id,v) => setValores(prev => ({ ...prev, [id]: v }))} prefijo="remoto" mostrarSeccion={false} lenguajePaciente />}
       <nav aria-label="Pasos del formulario" className="mt-6 flex justify-between gap-3"><button type="button" className={boton} disabled={paso===0} onClick={() => cambiarPaso(paso-1)}>Anterior</button><button type="button" className={boton} disabled={paso===total-1} onClick={() => cambiarPaso(paso+1)}>Siguiente</button></nav>
     </section>
     {mensaje && <p role="status" className="mt-4 rounded-lg bg-stone-100 p-4 text-sm text-zinc-800">{mensaje}</p>}

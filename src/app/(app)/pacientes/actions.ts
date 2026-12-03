@@ -1,5 +1,7 @@
 "use server";
 
+import { CLAVE_ORIGINAL_INBODY, rutaInBodyValida, validarDatosInBody } from "@/lib/inbody-datos";
+import { puedeGestionarIdentificacion } from "@/lib/identificacion-paciente";
 import { fechaNacimientoValida } from "@/lib/fecha-nacimiento";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +12,7 @@ export type Result = { ok: boolean; error?: string; id?: string };
 
 export async function editarPaciente(
   pacienteId: string,
-  anterior: { nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null },
+  anterior: { nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null; sexo?: string | null; email?: string | null; direccion?: string | null },
   entrada: Record<string, unknown>,
 ): Promise<Result> {
   const supabase = await createClient();
@@ -27,6 +29,9 @@ export async function editarPaciente(
   consulta = anterior.apellidos === null ? consulta.is("apellidos", null) : consulta.eq("apellidos", anterior.apellidos);
   consulta = anterior.telefono_wpp === null ? consulta.is("telefono_wpp", null) : consulta.eq("telefono_wpp", anterior.telefono_wpp);
   if (Object.hasOwn(anterior,"fecha_nac")) consulta = anterior.fecha_nac == null ? consulta.is("fecha_nac",null) : consulta.eq("fecha_nac",anterior.fecha_nac);
+  for (const campo of ['sexo','email','direccion'] as const) {
+    if (Object.hasOwn(anterior,campo)) consulta = anterior[campo] == null ? consulta.is(campo,null) : consulta.eq(campo,anterior[campo]);
+  }
   const { data, error } = await consulta.select("id").maybeSingle();
   if (error) return { ok: false, error: "No se pudieron guardar los datos. Intenta de nuevo." };
   if (!data) return { ok: false, error: "Los datos cambiaron desde que abriste el expediente. Recarga y vuelve a revisar." };
@@ -58,14 +63,29 @@ async function validarDatosHistoria(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tipoHistoriaId: string,
   datos: Record<string, unknown>,
+  pacienteId: string,
   previos: Record<string, unknown> = {},
 ): Promise<{ ok: true; datos: Record<string, unknown> } | { ok: false; error: string }> {
+  const { data: tipo, error: tipoError } = await supabase.from('tipos_historia').select('nombre').eq('id',tipoHistoriaId).single();
+  if(tipoError||!tipo)return {ok:false,error:'No se encontró el tipo de historia.'};
+  if(tipo.nombre==='InBody') {
+    const validado=validarDatosInBody(datos,pacienteId,previos);
+    if(!validado.ok)return validado;
+    const original=validado.datos[CLAVE_ORIGINAL_INBODY];
+    if(typeof original==='string'&&original!==previos[CLAVE_ORIGINAL_INBODY]) {
+      const nombre=original.split('/').at(-1)!;
+      const archivos=await supabase.storage.from('archivos').list(`inbody/${pacienteId}`,{search:nombre,limit:100});
+      if(archivos.error||!archivos.data?.some(a=>a.name===nombre))return {ok:false,error:'No se encontró el original InBody. Conserva el archivo y vuelve a cargarlo.'};
+    }
+    return validado;
+  }
   const { data: campos, error } = await supabase
     .from("campos_historia")
     .select("id, requerido, etiqueta, tipo_dato, opciones, seccion")
     .eq("tipo_historia_id", tipoHistoriaId);
   if (error) return { ok: false, error: "No se pudo validar la plantilla de historia." };
 
+  if (!campos?.length && Object.keys(datos).length) return {ok:false,error:"La plantilla no tiene campos configurados. No se guardaron respuestas vacías."};
   const definiciones = prepararCamposHistoria((campos ?? []) as CampoHistoria[]);
   const errorMultiples = validarMultiplesHistoria(definiciones, datos, previos);
   if (errorMultiples) return { ok: false, error: errorMultiples };
@@ -155,10 +175,16 @@ export async function crearHistoria(
 ): Promise<Result> {
   const supabase = await createClient();
   const uid = await usuarioId(supabase);
+  if (!uid) return {ok:false,error:"Inicia sesión para guardar la historia."};
 
-  const validacion = await validarDatosHistoria(supabase, tipoHistoriaId, datos);
+  const validacion = await validarDatosHistoria(supabase, tipoHistoriaId, datos, pacienteId);
   if (!validacion.ok) return validacion;
 
+  if (validacion.datos[CLAVE_ORIGINAL_INBODY]) {
+    const {data:id,error}=await supabase.rpc('guardar_inbody_original',{p_paciente:pacienteId,p_tipo:tipoHistoriaId,p_datos:validacion.datos});
+    if(error)return {ok:false,error:error.message};
+    revalidatePath(`/pacientes/${pacienteId}`);return {ok:true,id};
+  }
   const { error } = await supabase.from("historias_clinicas").insert({
     paciente_id: pacienteId,
     tipo_historia_id: tipoHistoriaId,
@@ -186,10 +212,14 @@ export async function actualizarHistoria(
   if (historiaError || !historia)
     return { ok: false, error: "No se encontró la historia clínica." };
 
+  if (Object.hasOwn(datos,CLAVE_ORIGINAL_INBODY) && datos[CLAVE_ORIGINAL_INBODY] !== historia.datos?.[CLAVE_ORIGINAL_INBODY])
+    return {ok:false,error:'El original del estudio se conserva. Puedes corregir sus mediciones.'};
+
   const validacion = await validarDatosHistoria(
     supabase,
     historia.tipo_historia_id,
     datos,
+    historia.paciente_id,
     historia.datos ?? {},
   );
   if (!validacion.ok) return validacion;
@@ -237,6 +267,8 @@ export async function urlDocumento(
   path: string,
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
   const supabase = await createClient();
+  const acceso=await accesoOriginalInBody(supabase,path);
+  if(!acceso.ok)return acceso;
   const { data, error } = await supabase.storage
     .from("archivos")
     .createSignedUrl(path, 3600);
@@ -279,7 +311,7 @@ export async function extraerInBody(
 - "grasa_visceral": el número a la IZQUIERDA del paréntesis en esa línea (en el ejemplo, 7). NUNCA pongas el máximo del rango.
 - masa_muscular_kg = "Masa de Músculo Esquelético (MME)".
 - grasa_pct = "PGC / Porcentaje de Grasa Corporal".
-- Usa punto decimal. fecha_prueba como texto tal cual aparece. Si un dato no aparece, usa null. No inventes valores.`;
+- Usa punto decimal. fecha_prueba en YYYY-MM-DD solo cuando el documento indique inequívocamente día, mes y año; si la fecha es ambigua devuelve su texto original para confirmación manual. Si un dato no aparece, usa null. No inventes valores.`;
 
   const img = {
     type: "image_url",
@@ -346,4 +378,38 @@ export async function extraerInBody(
   } catch (e) {
     return { ok: false, error: String(e).slice(0, 160) };
   }
+}
+
+export async function abrirOriginalInBody(historiaId:string) {
+ const db=await createClient();
+ const {data:h,error}=await db.from('historias_clinicas').select('paciente_id,datos').eq('id',historiaId).single();
+ if(error||!h)return {ok:false,error:'No se encontró el estudio.'};
+ const path=h.datos?.[CLAVE_ORIGINAL_INBODY];
+ if(!rutaInBodyValida(path,h.paciente_id))return {ok:false,error:'Este estudio no tiene un original vinculado.'};
+ return urlDocumento(path);
+}
+export async function descartarOriginalInBody(path:string) {
+ const db=await createClient();
+ const acceso=await accesoOriginalInBody(db,path);
+ if(!acceso.ok)return acceso;
+ const descartado=await db.rpc('descartar_original_inbody',{p_path:path});
+ if(descartado.error||!descartado.data)return {ok:false,error:descartado.error?.message??'No se pudo cancelar la carga.'};
+ const r=await db.storage.from('archivos').remove([path]);
+ return r.error?{ok:false,error:'No se pudo retirar el archivo. Intenta de nuevo.'}:{ok:true};
+}
+async function accesoOriginalInBody(db:Awaited<ReturnType<typeof createClient>>,path:string) {
+ const pacienteId=path.split('/')[1]??'';
+ if(!/^[0-9a-f-]{36}$/.test(pacienteId)||!rutaInBodyValida(path,pacienteId))return {ok:false,error:'Archivo InBody inválido.'};
+ const {data:{user}}=await db.auth.getUser();if(!user)return {ok:false,error:'Inicia sesión para consultar el estudio.'};
+ const {data:perfil}=await db.from('usuarios').select('rol,activo').eq('auth_uid',user.id).single();
+ if(!perfil?.activo||!puedeGestionarIdentificacion(perfil.rol))return {ok:false,error:'Sin permiso para consultar estudios.'};
+ const {data:p}=await db.from('pacientes').select('id').eq('id',pacienteId).single();
+ return p?{ok:true}:{ok:false,error:'No se encontró el paciente del estudio.'};
+}
+
+export async function registrarOriginalInBody(pacienteId:string,path:string) {
+ const db=await createClient();const acceso=await accesoOriginalInBody(db,path);
+ if(!acceso.ok||!rutaInBodyValida(path,pacienteId))return {ok:false,error:'El original no corresponde a este paciente.'};
+ const r=await db.rpc('registrar_original_inbody',{p_paciente:pacienteId,p_path:path});
+ return r.error?{ok:false,error:r.error.message}:{ok:true};
 }

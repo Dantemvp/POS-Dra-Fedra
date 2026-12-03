@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {chromium}=require('C:/Users/Alex/.codex/worktrees/roup-t70-entrega1-20261111/backend/node_modules/playwright-core');
+const destino=process.argv[process.argv.indexOf('--output')+1];fs.mkdirSync(destino,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+const errores=[];const url='http://127.0.0.1:3036';
+async function contexto(movil=false){const c=await browser.newContext({viewport:movil?{width:390,height:844}:{width:1280,height:900},permissions:['camera'],locale:'es-MX'});c.on('page',p=>p.on('pageerror',e=>errores.push(e.message)));return c;}
+try{
+ const escritorio=await contexto(),celular=await contexto(true),otro=await contexto(true);
+ const pc=await escritorio.newPage(),movil=await celular.newPage();
+ await pc.goto(url+'?vista=identificacion');await pc.getByText('Identificación del paciente',{exact:true}).click();
+ await pc.getByRole('button',{name:'Sustituir',exact:true}).first().waitFor();const inicial=await pc.locator('li').count();
+ await pc.getByRole('button',{name:'Cargar desde celular con QR',exact:true}).click();
+ const enlace=await pc.getByRole('link',{name:'Abrir captura'}).getAttribute('href');
+ await movil.goto(enlace);await movil.getByText('Expediente vinculado',{exact:true}).waitFor();
+ assert.equal(new URL(movil.url()).hash,'');
+ const segundo=await otro.newPage();await segundo.goto(enlace);await segundo.getByText('El QR venció o ya se vinculó a otro celular. Genera uno nuevo.').waitFor();
+ await movil.getByRole('button',{name:'Activar cámara',exact:true}).click();
+ await movil.getByRole('button',{name:'Tomar foto del frente',exact:true}).waitFor();
+ await movil.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+ await movil.evaluate(()=>document.documentElement.classList.add('dark'));
+ const colores=await movil.locator('.ine-captura').evaluate(s=>({nombre:getComputedStyle(s.querySelector('.break-words')).color,fondo:getComputedStyle(s.firstElementChild).backgroundColor,marco:getComputedStyle(s.querySelector('[data-ine-marco]')).borderTopColor}));
+ assert.notEqual(colores.nombre,colores.fondo);assert.equal(colores.marco,'rgb(255, 255, 255)');
+ const marco=await movil.locator('[data-ine-marco]').boundingBox();assert.ok(marco.width>250&&marco.height>150);
+ await movil.screenshot({path:path.join(destino,'ine-marco-oscuro.png'),fullPage:true});
+ await movil.getByRole('button',{name:'Tomar foto del frente',exact:true}).click();await movil.getByRole('button',{name:'Usar foto del frente',exact:true}).waitFor();
+ assert.equal(await movil.locator('video').count(),0);
+ const foto=await movil.locator('img').evaluate(i=>({w:i.naturalWidth,h:i.naturalHeight}));assert.ok(Math.abs(foto.w/foto.h-85.6/53.98)<.02);
+ await movil.getByRole('button',{name:'Usar foto del frente',exact:true}).click();await movil.getByRole('heading',{name:'Voltea la INE'}).waitFor();
+ await movil.getByRole('button',{name:'Continuar con el reverso',exact:true}).click();await movil.getByRole('button',{name:'Activar cámara',exact:true}).click();
+ await movil.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);await movil.waitForTimeout(600);
+ await movil.getByRole('button',{name:'Tomar foto del reverso',exact:true}).click();await movil.getByRole('button',{name:'Usar foto del reverso',exact:true}).click();
+ let fallo=true;await movil.route('**/api/identificacion-movil',async route=>{if(fallo&&route.request().headers()['content-type']?.includes('multipart')){fallo=false;return route.abort();}return route.continue();});
+ await movil.getByRole('button',{name:'Enviar frente y reverso al expediente',exact:true}).click();
+ await movil.getByText('No se pudo confirmar el envío. Conserva esta pantalla y reintenta con las mismas fotos.').waitFor();
+ assert.equal(await movil.getByRole('button',{name:'Cambiar foto del frente',exact:true}).count(),0);
+ await movil.getByRole('button',{name:'Reintentar envío de las mismas fotos',exact:true}).click();
+ await movil.getByRole('heading',{name:'INE enviada'}).waitFor();await pc.getByText('Frente y reverso recibidos y vinculados a este paciente.').waitFor();
+ assert.equal(await pc.locator('li').count(),inicial+2);
+ const archivos=await pc.evaluate(()=>fetch('/api/qa-archivos').then(r=>r.json()));assert.ok(archivos.archivos.slice(-2).every(a=>a.pacienteId==='00000000-0000-0000-0000-000000000001'));
+ await movil.screenshot({path:path.join(destino,'ine-vinculada-enviada.png'),fullPage:true});
+ console.log('INE: cámara virtual, marco y recorte, volteo, un solo celular, vínculo sin UUID visible, fallo de red/reintento y dos caras recibidas por expediente correcto.');
+
+ await pc.getByRole('button',{name:'Generar otro QR',exact:true}).click();await pc.waitForFunction(prev=>document.querySelector('a[href*="/capturar-ine#"]')?.href!==prev,enlace);const enlace2=await pc.getByRole('link',{name:'Abrir captura'}).getAttribute('href');
+ const m2=await (await contexto(true)).newPage();await m2.goto(enlace2);await m2.getByText('Expediente vinculado',{exact:true}).waitFor();
+ const base64=await m2.evaluate(()=>{const c=document.createElement('canvas');c.width=900;c.height=570;const x=c.getContext('2d');x.fillStyle='#f5edce';x.fillRect(0,0,900,570);x.fillStyle='#222';x.font='44px Arial';x.fillText('FOTO FICTICIA PARA QA',80,260);return c.toDataURL('image/jpeg').split(',')[1];});
+ const fixture={name:'ficticia.jpg',mimeType:'image/jpeg',buffer:Buffer.from(base64,'base64')};
+ await m2.getByLabel('Archivo del frente').setInputFiles(fixture);await m2.getByRole('button',{name:'Usar foto del frente',exact:true}).click();await m2.getByRole('button',{name:'Continuar con el reverso',exact:true}).click();
+ await m2.getByLabel('Archivo del reverso').setInputFiles(fixture);await m2.getByRole('button',{name:'Usar foto del reverso',exact:true}).click();await m2.getByRole('button',{name:'Enviar frente y reverso al expediente',exact:true}).click();
+ await m2.getByText('Las dos fotos son iguales. Toma el frente y después el reverso.').waitFor();await m2.getByRole('button',{name:'Cambiar foto del reverso',exact:true}).waitFor();
+ await pc.getByRole('button',{name:'Cancelar vínculo',exact:true}).click();
+ await m2.getByRole('button',{name:'Cambiar foto del reverso',exact:true}).click();await m2.getByRole('button',{name:'Activar cámara',exact:true}).click();await m2.waitForFunction(()=>document.querySelector('video')?.videoWidth>0);
+ await m2.getByRole('button',{name:'Tomar foto del reverso',exact:true}).click();await m2.getByRole('button',{name:'Usar foto del reverso',exact:true}).click();await m2.getByRole('button',{name:'Enviar frente y reverso al expediente',exact:true}).click();
+ await m2.getByRole('button',{name:'Cerrar captura y escanear otro QR',exact:true}).click();await m2.getByText('Genera otro QR en la computadora y escanéalo.').waitFor();
+ console.log('INE: galería, rechazo de fotos iguales con corrección disponible y salida clara al cancelar vínculo.');
+
+ await pc.goto(url+'?vista=habitus');const texto=pc.getByRole('textbox');assert.equal(await texto.inputValue(),'');await pc.getByRole('button',{name:'Usar: paciente con edad aparente igual a la real'}).click();assert.equal(await texto.inputValue(),'Paciente con edad aparente igual a la real.');await texto.fill('Observación ficticia');assert.equal(await texto.inputValue(),'Observación ficticia');
+ await pc.goto(url+'?vista=paciente');await pc.getByRole('button',{name:'Editar datos del paciente'}).click();assert.equal(await pc.locator('select[name=sexo]').inputValue(),'M');await pc.getByLabel('Correo',{exact:true}).fill('ficticia@example.com');await pc.getByRole('button',{name:'Guardar datos',exact:true}).click();
+ await pc.waitForFunction(()=>window.__fedraPruebas?.some(x=>x.tipo==='editar-paciente'));const datos=await pc.evaluate(()=>window.__fedraPruebas.find(x=>x.tipo==='editar-paciente').datos[2]);assert.equal(Object.hasOwn(datos,'sexo'),false);assert.equal(datos.email,'ficticia@example.com');
+ console.log('H03/P04: frase optativa editable y corrección de correo conserva sexo masculino heredado.');
+ assert.deepEqual(errores,[]);assert.equal(await movil.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+}finally{await browser.close();}

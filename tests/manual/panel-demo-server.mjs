@@ -6,6 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import {manejarIneFicticia} from './ine-backend-ficticio.mjs';
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fedra-panel-demo-'));
@@ -24,9 +25,10 @@ await new Promise((resolve,reject)=>webpack.webpack({mode:'development',context:
 const buscarCSS=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?buscarCSS(path.join(dir,e.name)):e.name.endsWith('.css')?[path.join(dir,e.name)]:[]);
 const css=buscarCSS(path.join(root,'.next/static')).map(p=>fs.readFileSync(p,'utf8')).join('\n');
 const header={'Cache-Control':'no-store'};
-const server=http.createServer((req,res)=>{
+const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   const send=(tipo,contenido)=>{res.writeHead(200,{'Content-Type':tipo,...header});res.end(contenido);};
+  if(reunion&&await manejarIneFicticia(req,url,send))return;
   if(url.pathname==='/demo.js')return send('text/javascript',fs.readFileSync(path.join(scratch,'demo.js')));
   if(url.pathname==='/style.css')return send('text/css',css);
   if(url.pathname==='/logo.png')return send('image/png',fs.readFileSync(path.join(root,'public/logo.png')));

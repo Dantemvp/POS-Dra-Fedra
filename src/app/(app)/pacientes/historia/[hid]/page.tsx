@@ -93,7 +93,7 @@ export default async function HistoriaPrint({
     grupo.filas.push([etiquetaHistoria(c.etiqueta), valorImpreso(v, c)]);
   }
   const extra: [string, string][] = Object.entries(datos)
-    .filter(([k, v]) => !usados.has(k) && valor(v) !== "")
+    .filter(([k, v]) => k !== "_documento_inbody" && !usados.has(k) && valor(v) !== "")
     .map(([k, v]) => [k, valor(v)]);
   if (extra.length > 0) secciones.push({ nombre: "Datos", filas: extra });
 

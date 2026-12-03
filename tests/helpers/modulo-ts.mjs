@@ -13,7 +13,8 @@ export async function cargarTS(archivo, externos = {}) {
   fuente = fuente.replace(/import\s+([\s\S]*?)\s+from\s+(['"])([^'"]+)\2;/g, (linea, nombres, comilla, ruta) => {
     if (Object.hasOwn(externos, ruta)) return `const ${nombres} = globalThis.${llave}[${JSON.stringify(ruta)}];`;
     let url;
-    if (ruta.startsWith('.')) url = new URL(/\.([mc]?js|tsx?)$/.test(ruta) ? ruta : `${ruta}.ts`, archivo).href;
+    if (ruta.startsWith('node:')) url = ruta;
+    else if (ruta.startsWith('.')) url = new URL(/\.([mc]?js|tsx?)$/.test(ruta) ? ruta : `${ruta}.ts`, archivo).href;
     else if (ruta.startsWith('@/lib/')) url = new URL(`../../src/lib/${ruta.slice(6)}.ts`, import.meta.url).href;
     else url = pathToFileURL(require.resolve(ruta)).href;
     return `import ${nombres} from ${JSON.stringify(url)};`;

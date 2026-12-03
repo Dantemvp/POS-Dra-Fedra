@@ -2,19 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { sexoNormalizado } from "@/lib/historia-campos";
 import FechaNacimiento from "@/components/FechaNacimiento";
 import { editarPaciente } from "../actions";
 
-type Datos = { id: string; nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null };
+type Datos = { id: string; nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null; sexo?: string | null; email?: string | null; direccion?: string | null };
 
 export default function EditarPaciente({ paciente }: { paciente: Datos }) {
   const router = useRouter();
+  const sexoInicial = sexoNormalizado(paciente.sexo) ?? paciente.sexo ?? "";
   const [abierto, setAbierto] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [pending, startTransition] = useTransition();
   function guardar(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const datos = Object.fromEntries(new FormData(event.currentTarget));
+    if (datos.sexo === sexoInicial) delete datos.sexo;
     setMensaje("");
     startTransition(async () => {
       try {
@@ -36,6 +39,9 @@ export default function EditarPaciente({ paciente }: { paciente: Datos }) {
             maxLength={name === "nombre" ? 150 : name === "apellidos" ? 200 : 25} disabled={pending}
             className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900" />
         </label>)}
+      <label className="block text-sm text-zinc-700">Sexo<select name="sexo" defaultValue={sexoInicial} disabled={pending} className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 px-3 py-2">{sexoInicial && !["F","M"].includes(sexoInicial) && <option value={sexoInicial}>{sexoInicial} (dato anterior)</option>}<option value="">Sin registrar</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>
+      <label className="block text-sm text-zinc-700">Correo<input name="email" type="email" maxLength={254} defaultValue={paciente.email ?? ''} disabled={pending} className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 px-3 py-2" /></label>
+      <label className="block text-sm text-zinc-700 sm:col-span-2">Dirección<textarea name="direccion" maxLength={1000} defaultValue={paciente.direccion ?? ''} disabled={pending} placeholder="Calle, número, colonia y ciudad" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" /></label>
       <FechaNacimiento name="fecha_nac" defaultValue={paciente.fecha_nac ?? ""} disabled={pending} />
     </div>
     {mensaje && <p role="alert" className="text-sm text-red-700">{mensaje}</p>}

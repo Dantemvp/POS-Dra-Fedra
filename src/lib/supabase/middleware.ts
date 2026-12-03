@@ -27,7 +27,7 @@ const RUTAS_ROL: { prefijo: string; roles: string[] }[] = [
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   // Cuestionario genérico: no lee ni escribe el expediente y funciona sin sesión.
-  if (request.nextUrl.pathname === "/formulario/historia") return supabaseResponse;
+  if (["/formulario/historia","/capturar-ine","/api/identificacion-movil"].includes(request.nextUrl.pathname)) return supabaseResponse;
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

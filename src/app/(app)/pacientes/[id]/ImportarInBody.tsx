@@ -2,34 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { CAMPOS_INBODY as CAMPOS, etiquetaInBody as etiquetaCompleta, CLAVE_ORIGINAL_INBODY,fechaInBodyParaRevision } from "@/lib/inbody-datos";
 import { createClient } from "@/lib/supabase/client";
 import {
   extraerInBody,
   crearHistoria,
   urlDocumento,
-  type InBodyDatos,
+  descartarOriginalInBody,
+  registrarOriginalInBody,
 } from "../actions";
-
-// clave de IA -> etiqueta legible + unidad
-const CAMPOS: [keyof InBodyDatos & string, string, string][] = [
-  ["peso_kg", "Peso", "kg"],
-  ["masa_muscular_kg", "Masa muscular (MME)", "kg"],
-  ["grasa_pct", "% Grasa corporal", "%"],
-  ["grasa_corporal_kg", "Masa grasa", "kg"],
-  ["imc", "IMC", ""],
-  ["grasa_visceral", "Grasa visceral", ""],
-  ["tmb_kcal", "Tasa metabólica basal", "kcal"],
-  ["agua_total_l", "Agua corporal total", "L"],
-  ["masa_libre_grasa_kg", "Masa libre de grasa", "kg"],
-  ["relacion_cintura_cadera", "Relación cintura-cadera", ""],
-  ["grado_obesidad_pct", "Grado de obesidad", "%"],
-  ["altura_cm", "Altura", "cm"],
-  ["puntuacion_inbody", "Puntuación InBody", ""],
-  ["fecha_prueba", "Fecha de la prueba", ""],
-];
-
-const etiquetaCompleta = (label: string, unit: string) =>
-  unit ? `${label} (${unit})` : label;
 
 export default function ImportarInBody({
   pacienteId,
@@ -41,19 +22,24 @@ export default function ImportarInBody({
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [fase, setFase] = useState<"idle" | "procesando" | "revision">("idle");
+  const [documentoPath,setDocumentoPath] = useState<string|null>(null);
   const [docUrl, setDocUrl] = useState<string | null>(null);
   const [valores, setValores] = useState<Record<string, string>>({});
+  const [fechaLeida,setFechaLeida]=useState('');
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [guardando, startTransition] = useTransition();
 
   async function onArchivo(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
-    setFase("procesando");
+    setFase("procesando");setValores({});setFechaLeida('');
 
+    let subido=false;
+    try {
     const supabase = createClient();
-    const path = `inbody/${pacienteId}/${Date.now()}-${file.name}`;
+    const extension=file.name.split('.').at(-1)?.replace(/[^a-zA-Z0-9]/g,'').slice(0,8)||'jpg';
+    const path = `inbody/${pacienteId}/${crypto.randomUUID()}.${extension}`;
     const { error: upErr } = await supabase.storage
       .from("archivos")
       .upload(path, file);
@@ -63,14 +49,17 @@ export default function ImportarInBody({
       setFase("idle");
       return;
     }
+    subido=true;setDocumentoPath(path);
+    const registro=await registrarOriginalInBody(pacienteId,path);
+    if(!registro.ok){setError((registro.error??"No se pudo preparar el original.")+" Conserva esta pantalla y reintenta guardar o cancelar.");setFase("revision");return;}
     // URL firmada para mostrar la foto y poder cotejarla contra lo que leyó la IA.
     const doc = await urlDocumento(path);
     setDocUrl(doc.ok ? (doc.url ?? null) : null);
 
     const res = await extraerInBody(path);
     if (!res.ok || !res.datos) {
-      setError(res.error ?? "No se pudo leer el InBody.");
-      setFase("idle");
+      setError((res.error ?? "No se pudo leer el InBody.")+" Puedes capturar las mediciones del original o cancelar la carga.");
+      setFase("revision");
       return;
     }
     const init: Record<string, string> = {};
@@ -78,21 +67,29 @@ export default function ImportarInBody({
       const v = res.datos[key];
       init[key] = v === null || v === undefined ? "" : String(v);
     }
+    if(init.fecha_prueba){setFechaLeida(init.fecha_prueba);init.fecha_prueba=fechaInBodyParaRevision(init.fecha_prueba);}
     setValores(init);
     setFase("revision");
+    }catch{setError('No se pudo confirmar la lectura. Conserva esta pantalla; puedes capturar las mediciones y reintentar o cancelar.');setFase(subido?'revision':'idle');}
+    finally{if(inputRef.current)inputRef.current.value='';}
   }
 
   function guardar() {
+    if(fechaLeida&&!valores.fecha_prueba){setError('Confirma la fecha de la prueba contra el original antes de guardar.');return;}
     if (!inbodyTipoId) {
       setError("Falta el tipo de historia InBody.");
       return;
     }
     const datos: Record<string, unknown> = {};
     for (const [key, label, unit] of CAMPOS) {
-      if (valores[key] !== "")
+      if (valores[key] !== "" && valores[key] != null)
         datos[etiquetaCompleta(label, unit)] = valores[key];
     }
+    if (guardando) return;
+    if (documentoPath) datos[CLAVE_ORIGINAL_INBODY]=documentoPath;
     startTransition(async () => {
+      try {
+      if(documentoPath){const registro=await registrarOriginalInBody(pacienteId,documentoPath);if(!registro.ok){setError(registro.error??'No se pudo preparar el original.');return;}}
       const res = await crearHistoria(pacienteId, inbodyTipoId, datos);
       if (!res.ok) {
         setError(res.error ?? "Error al guardar.");
@@ -100,8 +97,9 @@ export default function ImportarInBody({
       }
       setFase("idle");
       setValores({});
-      setDocUrl(null);
+      setDocUrl(null); setDocumentoPath(null);
       router.refresh();
+      }catch{setError('No se pudo confirmar el guardado. Conserva esta pantalla y reintenta.');}
     });
   }
 
@@ -167,28 +165,32 @@ export default function ImportarInBody({
                   {etiquetaCompleta(label, unit)}
                 </label>
                 <input
+                  aria-label={etiquetaCompleta(label, unit)}
+                  type={key==='fecha_prueba'?'date':'text'}
                   value={valores[key] ?? ""}
                   onChange={(e) =>
                     setValores((p) => ({ ...p, [key]: e.target.value }))
                   }
                   className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
                 />
+                {key==='fecha_prueba'&&fechaLeida&&<p className="mt-1 text-xs text-zinc-600">El reporte dice: {fechaLeida}. Confirma día, mes y año contra el original.</p>}
               </div>
             ))}
           </div>
           <div className="mt-4 flex gap-2">
             <button
-              onClick={guardar}
+              onClick={guardar} disabled={guardando}
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
             >
               Guardar en historia
             </button>
             <button
-              onClick={() => {
-                setFase("idle");
-                setError(null);
-                setDocUrl(null);
-              }}
+              disabled={guardando} onClick={() => startTransition(async () => {
+                try {
+                if (documentoPath) { await registrarOriginalInBody(pacienteId,documentoPath);const r = await descartarOriginalInBody(documentoPath); if (!r.ok) { setError(r.error ?? 'No se pudo cancelar la carga.'); return; } }
+                setFase('idle');setError(null);setDocUrl(null);setDocumentoPath(null);setValores({});
+                }catch{setError('No se pudo confirmar la cancelación. Conserva esta pantalla y reintenta.');}
+              })}
               className="rounded-lg px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100"
             >
               Cancelar
