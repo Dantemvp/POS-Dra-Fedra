@@ -1,5 +1,6 @@
 "use server";
 
+import { fechaNacimientoValida } from "@/lib/fecha-nacimiento";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { prepararCamposHistoria, validarMultiplesHistoria } from "@/lib/historia-campos";
@@ -9,7 +10,7 @@ export type Result = { ok: boolean; error?: string; id?: string };
 
 export async function editarPaciente(
   pacienteId: string,
-  anterior: { nombre: string; apellidos: string | null; telefono_wpp: string | null },
+  anterior: { nombre: string; apellidos: string | null; telefono_wpp: string | null; fecha_nac?: string | null },
   entrada: Record<string, unknown>,
 ): Promise<Result> {
   const supabase = await createClient();
@@ -25,6 +26,7 @@ export async function editarPaciente(
   let consulta = supabase.from("pacientes").update(validado.datos).eq("id", pacienteId).eq("nombre", anterior.nombre);
   consulta = anterior.apellidos === null ? consulta.is("apellidos", null) : consulta.eq("apellidos", anterior.apellidos);
   consulta = anterior.telefono_wpp === null ? consulta.is("telefono_wpp", null) : consulta.eq("telefono_wpp", anterior.telefono_wpp);
+  if (Object.hasOwn(anterior,"fecha_nac")) consulta = anterior.fecha_nac == null ? consulta.is("fecha_nac",null) : consulta.eq("fecha_nac",anterior.fecha_nac);
   const { data, error } = await consulta.select("id").maybeSingle();
   if (error) return { ok: false, error: "No se pudieron guardar los datos. Intenta de nuevo." };
   if (!data) return { ok: false, error: "Los datos cambiaron desde que abriste el expediente. Recarga y vuelve a revisar." };
@@ -118,6 +120,9 @@ export async function crearPaciente(
 
   const nombre = String(formData.get("nombre") ?? "").trim();
   if (!nombre) return { ok: false, error: "El nombre es obligatorio." };
+
+  const nacimiento = String(formData.get("fecha_nac") ?? "");
+  if (nacimiento && !fechaNacimientoValida(nacimiento)) return { ok: false, error: "Revisa el día, mes y año de nacimiento." };
 
   // COFEPRIS exige domicilio para vender medicamento controlado.
   const direccion = String(formData.get("direccion") ?? "").trim();

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioActual } from "@/lib/auth";
+import NuevoGasto from "./NuevoGasto";
+import { puedeModificarInventario } from "@/lib/permisos-inventario";
 import NuevaCompra from "./NuevaCompra";
 import EliminarCompra from "./EliminarCompra";
 
@@ -35,17 +37,21 @@ export default async function ComprasPage() {
     .select("id, factura, fecha, total, proveedores(nombre)")
     .order("fecha", { ascending: false })
     .limit(30);
+  const { data: gastos } = await supabase.from('gastos_farmacia').select('id,proveedor,factura,fecha,importe').order('creado_en',{ascending:false}).limit(30);
   const compras = (comprasData ?? []) as unknown as Compra[];
 
   return (
     <div className="mx-auto max-w-5xl">
       <h1 className="mb-1 text-2xl font-semibold text-zinc-900">Compras</h1>
       <p className="mb-6 text-sm text-zinc-500">
-        Registra lo que compras a proveedores; suma al inventario.
+        Captura gastos y facturas. Fedra registra por separado la recepción de mercancía.
       </p>
 
-      <NuevaCompra productos={productos} />
+      <NuevoGasto />
+      {puedeModificarInventario(usuario?.rol) && <NuevaCompra productos={productos} />}
 
+      <section className="mb-6"><h2 className="mb-2 font-semibold text-zinc-900">Gastos registrados</h2><ul className="space-y-2">{(gastos??[]).map(g => <li key={g.id} className="rounded-lg bg-white p-3 text-sm text-zinc-700">{g.fecha} · {g.proveedor} · {g.factura || 'Sin factura'} · {money(Number(g.importe))}</li>)}</ul></section>
+      <h2 className="mb-2 font-semibold text-zinc-900">Recepciones de mercancía</h2>
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">

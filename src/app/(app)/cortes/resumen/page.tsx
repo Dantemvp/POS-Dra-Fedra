@@ -8,7 +8,7 @@ import { fechaSinaloa } from '@/lib/tz';
 const dinero = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 export default async function ResumenAreasPage() {
   const usuario = await getUsuarioActual();
-  if (!usuario || !['admin', 'gerente', 'doctora'].includes(usuario.rol)) redirect('/dashboard');
+  if (!usuario || !['admin', 'doctora'].includes(usuario.rol)) redirect('/dashboard');
   let resumen;
   try { resumen = await leerCajaDia(); }
   catch (e) { return <p role="alert" className="text-red-700">{e instanceof Error ? e.message : 'No se pudo comprobar el resumen.'}</p>; }

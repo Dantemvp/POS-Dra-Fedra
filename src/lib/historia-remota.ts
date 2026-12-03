@@ -1,3 +1,4 @@
+import { fechaNacimientoValida } from "./fecha-nacimiento.ts";
 import type { CampoHistoria } from "./historia-campos";
 
 export type RespuestasRemotas = {
@@ -67,4 +68,15 @@ export function textoRespuestasRemotas(archivo: RespuestasRemotas, campos: Campo
     lineas.push(`${c.etiqueta}: ${v === true ? "Sí" : v === false ? "No" : Array.isArray(v) ? v.join(", ") : String(v)}`);
   }
   return lineas.join("\n");
+}
+
+export function tituloRemoto(seccion: string): string {
+  if (/^II\./.test(seccion)) return "En tu familia";
+  if (/^III\./.test(seccion)) return "En tu persona";
+  if (/^IV\./.test(seccion)) return "Sobre tu salud";
+  return seccion;
+}
+
+export function erroresIdentidadRemota(nacimiento: string, sexo: string | null) {
+  return { nacimiento: !fechaNacimientoValida(nacimiento), sexo: sexo !== 'F' && sexo !== 'M' };
 }

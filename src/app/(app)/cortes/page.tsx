@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import ListaCortes, { type CorteLista } from "./ListaCortes";
+import { getUsuarioActual } from "@/lib/auth";
 import { leerDesgloseCorte } from '@/lib/corte-resumen';
 import Link from 'next/link';
 
@@ -18,6 +19,7 @@ type RawCorte = {
 };
 
 export default async function CortesPage() {
+  const usuario = await getUsuarioActual();
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -53,7 +55,7 @@ export default async function CortesPage() {
         movimientos.
       </p>
       <ListaCortes cortes={cortes} />
-      <Link href="/cortes/resumen" className="fedra-accent mt-5 inline-block underline">Resumen de ingresos de ambas áreas (solo consulta)</Link>
+      {["admin","doctora"].includes(usuario?.rol ?? "") && <Link href="/cortes/resumen" className="fedra-accent mt-5 inline-block underline">Resumen de ingresos de ambas áreas (solo consulta)</Link>}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { puedeModificarInventario } from "@/lib/permisos-inventario";
 import { getUsuarioActual } from "@/lib/auth";
 
 export type ActionResult = { ok: boolean; error?: string };
@@ -57,6 +58,8 @@ export async function crearProducto(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
+  const usuario = await getUsuarioActual();
+  if (!puedeModificarInventario(usuario?.rol)) return { ok: false, error: "Solo Fedra puede modificar el inventario." };
   const supabase = await createClient();
 
   const nombre = String(formData.get("nombre") ?? "").trim();
@@ -88,6 +91,8 @@ export async function registrarEntrada(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
+  const usuario = await getUsuarioActual();
+  if (!puedeModificarInventario(usuario?.rol)) return { ok: false, error: "Solo Fedra puede modificar el inventario." };
   const supabase = await createClient();
 
   const productoId = String(formData.get("producto_id") ?? "");
@@ -166,6 +171,8 @@ export async function actualizarProducto(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
+  const usuario = await getUsuarioActual();
+  if (!puedeModificarInventario(usuario?.rol)) return { ok: false, error: "Solo Fedra puede modificar el inventario." };
   const supabase = await createClient();
   const nombre = String(formData.get("nombre") ?? "").trim();
   if (!nombre) return { ok: false, error: "El nombre es obligatorio." };

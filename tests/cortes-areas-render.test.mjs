@@ -21,7 +21,7 @@ test('resumen administrativo es de consulta y no incluye formulario ni acción d
       '@/lib/auth':{getUsuarioActual:async()=>({rol,nombre:'Ficticio'})},
       '@/lib/caja-lectura':{leerCajaDia:async()=>{lecturas++;return {cierre:'2026-10-12T18:00:00Z',totalVentas:100,totalCobros:50,desglose:{efectivo:150},diferenciaPagos:0};}},
     });t.after(limpiar);
-    if(['asistente','farmacia'].includes(rol)){await assert.rejects(modulo.default(),/Sin permiso/);assert.equal(lecturas,0);continue;}
+    if(['asistente','farmacia','gerente'].includes(rol)){await assert.rejects(modulo.default(),/Sin permiso/);assert.equal(lecturas,0);continue;}
     const html=renderToStaticMarkup(await modulo.default());
     assert.match(html,/150\.00/);assert.match(html,/Solo consulta/);assert.doesNotMatch(html,/<input|<form|<button|Cerrar corte/);
   }

@@ -15,6 +15,7 @@ export type UsuarioRow = {
   auth_uid: string;
   nombre: string;
   email: string;
+  usuario?: string | null;
   rol: string;
   activo: boolean;
   creado_en: string;
@@ -86,7 +87,7 @@ function Fila({
               </span>
             )}
           </p>
-          <p className="text-sm text-zinc-500">{u.email}</p>
+          <p className="text-sm text-zinc-500">{u.usuario ? `Usuario: ${u.usuario}` : u.email}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -172,11 +173,11 @@ export default function UsuariosClient({
             placeholder="Nombre completo"
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           />
+          <input name="usuario" placeholder="Usuario (sin espacios)" minLength={3} maxLength={32} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
           <input
             name="email"
             type="email"
-            required
-            placeholder="correo@ejemplo.com"
+            placeholder="Correo opcional si defines usuario"
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           />
           <input
@@ -184,7 +185,7 @@ export default function UsuariosClient({
             type="text"
             required
             minLength={8}
-            placeholder="Contraseña (mín. 8) — la compartes con la persona"
+            placeholder="Contraseña (mín. 8), compártela con la persona"
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           />
           <select

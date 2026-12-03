@@ -13,6 +13,8 @@ export type CorteResult = { ok: boolean; error?: string; corte?: ComprobanteCort
 export async function cancelarVenta(
   ventaId: string,
 ): Promise<CorteResult> {
+  const perfil = await getUsuarioActual();
+  if (!perfil || !['admin','doctora'].includes(perfil.rol)) return {ok:false,error:'Solo Fedra puede autorizar una devolución de inventario.'};
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancelar_venta", {
     p_venta: ventaId,

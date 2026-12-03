@@ -20,10 +20,11 @@ export async function getUsuarioActual(): Promise<UsuarioActual | null> {
 
   const { data: fila } = await supabase
     .from("usuarios")
-    .select("nombre, email, rol")
+    .select("nombre, email, rol, activo")
     .eq("auth_uid", user.id)
     .single();
 
+  if (!fila?.activo) return null;
   return {
     authUid: user.id,
     email: fila?.email ?? user.email ?? "",

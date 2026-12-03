@@ -87,7 +87,7 @@ export default function POS({
       const sinStock: string[] = [];
       for (const id of res.productoIds ?? []) {
         const p = productos.find((x) => x.id === id);
-        if (!p) continue; // producto inactivo o ya no existe
+        if (!p) { sinStock.push("Producto de receta fuera del catálogo activo"); continue; }
         if (p.stock <= 0) {
           sinStock.push(p.nombre);
           continue;
@@ -434,7 +434,7 @@ export default function POS({
                 <span className="w-20 text-right tabular-nums text-zinc-700">
                   {money(l.precio * l.cantidad)}
                 </span>
-                <button onClick={() => quitar(l.producto_id)} className="text-zinc-300 hover:text-red-500">✕</button>
+                <button aria-label={`Quitar ${l.nombre}`} onClick={() => quitar(l.producto_id)} className="text-zinc-300 hover:text-red-500">✕</button>
               </div>
             ))}
           </div>

@@ -26,7 +26,7 @@ export type VentaDetalle = {
   pagos: VentaPago[];
 };
 
-export default function VentasDelDia({ ventas }: { ventas: VentaDetalle[] }) {
+export default function VentasDelDia({ ventas, puedeCancelar = false }: { ventas: VentaDetalle[]; puedeCancelar?: boolean }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   // Arranca en las de hoy: el uso diario de esta pantalla es el corte, y las
   // ventas importadas son de otro año. Quien las busque cambia el selector.
@@ -86,6 +86,7 @@ export default function VentasDelDia({ ventas }: { ventas: VentaDetalle[] }) {
             return (
               <FilaVenta
                 key={v.id}
+                puedeCancelar={puedeCancelar}
                 venta={v}
                 expandida={expandida}
                 metodoLabel={metodoLabel}
@@ -102,11 +103,13 @@ export default function VentasDelDia({ ventas }: { ventas: VentaDetalle[] }) {
 
 function FilaVenta({
   venta: v,
+  puedeCancelar,
   expandida,
   metodoLabel,
   onToggle,
 }: {
   venta: VentaDetalle;
+  puedeCancelar: boolean;
   expandida: boolean;
   metodoLabel: string;
   onToggle: () => void;
@@ -143,7 +146,7 @@ function FilaVenta({
         <td className="px-4 py-3 text-right">
           {/* Una venta importada no se cancela: devolvería al inventario de hoy
               mercancía que se vendió en el sistema anterior. */}
-          {!v.es_historico && <CancelarVentaBtn ventaId={v.id} />}
+          {puedeCancelar && !v.es_historico && <CancelarVentaBtn ventaId={v.id} />}
         </td>
       </tr>
       {expandida && (

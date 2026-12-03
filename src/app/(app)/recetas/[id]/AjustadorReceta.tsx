@@ -13,6 +13,7 @@ import SelectorPlantillas from "../SelectorPlantillas";
 import type { PlantillaReceta } from "../plantillas";
 import CodigoBarrasReceta from "./CodigoBarrasReceta";
 import PrintButton from "./PrintButton";
+import { errorFaseReceta } from "@/lib/fase-receta";
 import { nombreParaReceta } from "@/lib/receta-presentacion";
 
 export type ItemImprimible = {
@@ -37,6 +38,7 @@ type Props = {
   metricasReceta: Record<string, unknown> | null;
   plantillas: PlantillaReceta[];
   puedeAjustar: boolean;
+  historica?: boolean;
 };
 
 // Los seis renglones ya vienen impresos en recetario.png (2000 x 1294 px). Las
@@ -152,7 +154,7 @@ function TextoConVinetas({ texto }: { texto: string }) {
   });
 }
 
-export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, fase: faseInicial, items: itemsIniciales, ajustes, metricasReceta, plantillas, puedeAjustar }: Props) {
+export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, fase: faseInicial, items: itemsIniciales, ajustes, metricasReceta, plantillas, puedeAjustar, historica = false }: Props) {
   const originales = useMemo(() => prepararItems(itemsIniciales), [itemsIniciales]);
   const [guardando, iniciarGuardado] = useTransition();
   const [editando, setEditando] = useState(false);
@@ -258,6 +260,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
     setMensaje("");
   }
 
+  const bloqueoImpresion = historica ? null : errorFaseReceta(faseNumericaDe(faseTexto), faseTexto);
   function guardar() {
     setMensaje("");
     iniciarGuardado(async () => {
@@ -297,7 +300,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
             {editando ? "Cerrar ajustes" : "Ajustar antes de imprimir"}
           </button>
         )}
-        <PrintButton />
+        <PrintButton bloqueo={bloqueoImpresion} />
       </div>
 
       <div className={editando ? "grid items-start gap-5 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]" : ""}>
@@ -399,7 +402,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
         </section>
       ) : null}
 
-      <div className="print-area doc-imprimible relative mx-auto w-full bg-white text-zinc-900 lg:sticky lg:top-4" style={{ aspectRatio: "2000 / 1294", containerType: "inline-size" }}>
+      <div className={`${bloqueoImpresion ? "print:!hidden " : ""}print-area doc-imprimible relative mx-auto w-full bg-white text-zinc-900 lg:sticky lg:top-4`} style={{ aspectRatio: "2000 / 1294", containerType: "inline-size" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/recetario.png" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill" }} />
         {RENGLONES_METRICAS.map((renglon) => (mostrarMetricas ? (

@@ -10,6 +10,7 @@ async function accion(cliente, invalidaciones) {
   let fuente = fs.readFileSync(new URL('../src/app/(app)/pacientes/actions.ts', import.meta.url), 'utf8');
   fuente = fuente.replace('import { revalidatePath } from "next/cache";', `const revalidatePath = p => globalThis.${llave}.invalidaciones.push(p);`)
     .replace('import { createClient } from "@/lib/supabase/server";', `const createClient = async () => globalThis.${llave}.cliente;`);
+  fuente = fuente.replace('"@/lib/fecha-nacimiento"', JSON.stringify(new URL('../src/lib/fecha-nacimiento.ts', import.meta.url).href));
   // La URL ya normalizada de Node evita diferencias de Windows/macOS.
   fuente = fuente.replace('"@/lib/historia-campos"', JSON.stringify(new URL('../src/lib/historia-campos.ts', import.meta.url).href));
   fuente = fuente.replace(/import \{ puedeEditarPaciente, validarEdicionPaciente \} from [^;]+;/, `import { puedeEditarPaciente, validarEdicionPaciente } from ${JSON.stringify(new URL('../src/lib/paciente-edicion.ts', import.meta.url).href)};`);
