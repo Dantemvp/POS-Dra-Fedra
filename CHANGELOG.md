@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## [0.1.41] - 2026-12-08
+
+- El detalle de las gráficas ajusta nombres largos al ancho del celular; Productos más vendidos conserva el nombre completo en el detalle y abrevia las etiquetas del eje.
+- Métodos de pago apila la gráfica y la leyenda en pantallas pequeñas para mantener visibles los importes.
+- Regresión de navegador con datos ficticios en Chromium y WebKit, a 320, 360, 390, 430 y 1280 píxeles. La prueba compara el código de main con la corrección.
+
 ## [0.1.37] - 2026-11-13
 
 - Recetas con presentación breve del envase y fase con duración editable, conservando los vínculos de inventario y el texto de recetas anteriores.
