@@ -33,6 +33,9 @@ const tooltipStyle = {
   background: "var(--color-white)",
   border: "1px solid var(--color-zinc-200)",
   color: "var(--color-zinc-900)",
+  maxWidth: "min(18rem, calc(100vw - 5rem))",
+  whiteSpace: "normal" as const,
+  overflowWrap: "anywhere" as const,
 };
 
 export function VentasDiaChart({
@@ -65,7 +68,7 @@ export function MetodoChart({
     return <p className="py-12 text-center text-sm text-zinc-400">Sin datos.</p>;
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col items-center gap-4 sm:flex-row">
       <div className="h-[180px] w-[180px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -85,7 +88,7 @@ export function MetodoChart({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <ul className="flex-1 space-y-2 text-sm">
+      <ul className="w-full min-w-0 flex-1 space-y-2 text-sm">
         {data.map((d, i) => (
           <li key={d.name} className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-zinc-700">
@@ -132,8 +135,10 @@ export function TopProductosChart({
           dataKey="nombre"
           width={120}
           tick={{ fontSize: 11, fill: AXIS }}
+          tickFormatter={(nombre: string) => nombre.length > 18 ? `${nombre.slice(0, 17)}…` : nombre}
         />
         <Tooltip
+          position={{ x: 0 }}
           contentStyle={tooltipStyle}
           cursor={{ fill: CURSOR }}
         />
