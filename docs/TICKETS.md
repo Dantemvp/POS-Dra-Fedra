@@ -74,7 +74,7 @@ compatibles; migración idempotente, sin cambiar otras preguntas ni historias.
 **Reversa.** Revertir código de alta; para plantilla, ocultar el campo mediante
 una migración nueva si fuera necesario. No borrar el campo ni respuestas si ya
 fue utilizado. No ejecutar migración o despliegue productivos sin autorización
-específica de Dante para FED-046. Entrega y aprobación de código pendientes.
+específica de Dante para FED-046. Código aprobado; publicación pendiente de autorización.
 
 **Entrega local.** Implementado; 221 pruebas, lint, TypeScript, build y navegador
 sintético aprobados. Revisión independiente del código aprobada; 13/13 pruebas
