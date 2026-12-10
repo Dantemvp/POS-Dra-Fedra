@@ -38,7 +38,7 @@ try {
 
  await page.goto(`${url}?vista=paciente`);
  await page.getByRole('button',{name:'+ Nuevo paciente',exact:true}).click();
- await page.locator('input[name=nombre]').fill('Persona ficticia');await page.locator('input[name=direccion]').fill('Domicilio ficticio');
+ await page.locator('input[name=nombre]').fill('Persona ficticia');await page.locator('input[name=telefono_wpp]').fill('6681234567');
  await page.getByLabel('Día',{exact:true}).fill('27');await page.getByLabel('Mes',{exact:true}).fill('06');await page.getByLabel('Año',{exact:true}).fill('1994');
  await page.locator('form').first().evaluate(f=>f.requestSubmit());
  await page.waitForFunction(()=>window.__fedraPruebas?.some(x=>x.tipo==='paciente'));

@@ -41,3 +41,42 @@ Migración remota `20261210180611` aplicada y comprobada por introspección.
 211 pruebas iniciales, 7/7 pruebas de revisión/reversa, lint, typecheck, build,
 navegador local y smoke HTTP aprobados. Evidencia en `docs/LIBERACIONES.md` y
 `docs/FED-045-REVISION.md`. No se probó con pacientes ni ventas reales.
+
+## FED-046 Dirección opcional y WhatsApp en alta de pacientes
+
+Modo: Remediación · Riesgo: Rojo (captura clínica y migración) · Carril: C.
+Autor: Codex `/root` · Revisor: segundo agente independiente `/root/revisar_fed045`.
+Base: `ce34ed4`, punta de main después del PR #59.
+Rama: `codex/FED-046-direccion-whatsapp`. Entorno: local, datos sintéticos.
+
+**Pedido de Dante.** Dirección opcional al registrar al paciente, WhatsApp
+obligatorio en alta nueva y dirección opcional en historia clínica. Dante
+confirmó explícitamente: «Nombre y WhatsApp obligatorios; dirección opcional».
+
+**Alcance.** Formulario/acción de alta y validación compartida; migración aditiva
+que añade Dirección opcional a I. Identificación de la plantilla clínica activa;
+pruebas de alta, migración, exportación/importación e historias; documentación.
+El formulario clínico y el público ya consumen esa misma plantilla. No se
+sincroniza automáticamente la dirección histórica con `pacientes.direccion`.
+No cambia edición de teléfonos antiguos, roles, pacientes/historias existentes,
+farmacia, ventas ni reglas de impresión.
+
+**Arquitectura revisada.** El segundo agente aprobó el diseño: guardias de
+plantilla única, colisiones Dirección/Direccion y configuración incompatible;
+no duplicar campos ni valores precargados; dirección vacía a null; WhatsApp
+normalizado/validado en servidor sin mensaje que permita omitirlo en el alta.
+
+**Aceptación.** Alta sin dirección y con WhatsApp válido; rechazo de WhatsApp
+vacío/inválido y dirección >1000; dirección visible/opcional en captura clínica
+interna y formulario remoto; exportar/importar sin perderla, archivos anteriores
+compatibles; migración idempotente, sin cambiar otras preguntas ni historias.
+
+**Reversa.** Revertir código de alta; para plantilla, ocultar el campo mediante
+una migración nueva si fuera necesario. No borrar el campo ni respuestas si ya
+fue utilizado. No ejecutar migración o despliegue productivos sin autorización
+específica de Dante para FED-046. Entrega y aprobación de código pendientes.
+
+**Entrega local.** Implementado; 221 pruebas, lint, TypeScript, build y navegador
+sintético aprobados. Revisión independiente del código aprobada; 13/13 pruebas
+fueron ejecutadas por el revisor. Ver `docs/FED-046-REVISION.md`.
+Sin migración ni despliegue remotos de FED-046. Falta autorización de publicación.
