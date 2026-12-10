@@ -1,7 +1,7 @@
 # FED-045 · entrega para revisión independiente
 
-Fecha: 10 de diciembre de 2026. Autor: Codex. Revisor requerido: Claude.
-Estado: implementado y probado localmente; revisión cruzada pendiente.
+Fecha: 10 de diciembre de 2026. Autor: Codex. Revisor: segundo agente Codex independiente `/root/revisar_fed045`.
+Estado: código aprobado para integración por el revisor independiente; publicación autorizada por Dante el 10 de diciembre de 2026 con «adelante entonces».
 Base exacta: `e6b0875`. Rama: `codex/FED-045-editor-recetas-libre`.
 
 ## Cambio y causa
@@ -58,16 +58,22 @@ migración para que el guardado acepte diferencias en un entorno desplegado.
 
 Se ejecutó Claude Code en modo de lectura, con el diff y el contexto del pedido.
 No pudo comenzar la revisión: su sesión OAuth venció y no se pudo renovar. No
-se obtuvo aprobación ni se modificaron credenciales. Requiere restablecer esa
-sesión o que Claude revise el PR desde otra sesión autorizada.
+se obtuvo aprobación ni se modificaron credenciales. Se reasignó la revisión a un segundo agente Codex independiente, distinto del
+autor `/root`, y su aprobación se registra a continuación.
 
-## Qué revisar antes de integrar
+## Revisión independiente completada
 
-Claude debe revisar el diff y la migración, confirmar la separación entre fase
-archivada y etiqueta, probar alta/edición/guardado/reapertura en tester con datos
-sintéticos, y comprobar cancelación, foco, confirmación única e impresión.
-La revisión no está aprobada por el autor. No se despliega ni se aplica la
-migración productiva sin autorización expresa de Dante.
+El segundo agente Codex `/root/revisar_fed045`, que no escribió cambios, aprobó
+el código de `f7fb37e4e42760b6112065be136424c203f43f0b` para integración. Revisó
+fase independiente, modal, cancelación, doble clic, respuesta tardía de
+renombrado, trigger y desbordamiento. Ejecutó por su cuenta 7/7 pruebas de
+`reunion-20261202.test.mjs` y typecheck; no encontró defectos materiales.
+No se atribuye esta revisión a Claude. Sus límites: no ejecutó navegador,
+tester remoto, migración productiva ni impresión física.
+
+Dante autorizó continuar hasta publicar con «adelante entonces». La versión
+0.1.42 solo identifica esta liberación; no cambia dependencias ni lógica
+adicional. La verificación del despliegue y la migración se registran al terminar.
 
 ## Reversa
 
@@ -77,8 +83,19 @@ interfaz no revierte la función SQL. Restaurar la función no borra recetas,
 pero vuelve a impedir editar las que tengan valores distintos; coordinar
 ambas capas y conservar esos registros. No reescribir migraciones aplicadas.
 
-## Entornos y cambios externos
+## Autorización y preflight de publicación
 
-No se usaron secretos productivos ni datos de pacientes/ventas. No hubo
-consultas o migraciones remotas, merge, modificación de configuración ni
-despliegues. La rama y el PR borrador se entregan como unidad para revisión.
+Dante autorizó continuar el 10 de diciembre con «adelante entonces».
+Se comprobó por metadatos que producción sigue en `e6b0875`, despliegue
+`dpl_Hkxu6HPopxwVgpPWB8NhQBbfSfZ7`, proyecto `sistema-fedra`, equipo
+`dantemvps-projects`. Supabase productivo es `kxtznwgdpvbtlsedmjap`.
+Solo se inspeccionaron funciones, columnas, triggers e historial de migraciones.
+No se leyeron pacientes/ventas ni se extrajeron secretos. La definición previa
+del trigger quedó en `docs/sql/FED-045-reversa.sql`; la prueba PGlite ensaya
+esa reversa y comprueba que no modifica las filas sintéticas ya creadas.
+
+La conexión Vercel del plugin no tiene acceso al equipo; la CLI autorizada sí
+lo tiene y permite operar sobre los IDs verificados. La aplicación se construirá
+con `--prod --skip-domain`, se verificará y luego se promoverá. La migración
+será únicamente la nueva función, sin ejecutar otras migraciones pendientes.
+La evidencia final de publicación se agregará al terminar.

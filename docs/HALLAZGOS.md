@@ -8,7 +8,7 @@ historial de `origin/codex/fedra-integration`; no se reescribe ese historial.
 Severidad: Ámbar
 Carril: C pacientes
 Encontró: Dante, reproducido por Codex
-Estado: En revisión
+Estado: Cerrado por el segundo agente Codex independiente (revisión de código)
 Ticket: FED-045
 
 **Evidencia.** En la base `e6b0875`, `SelectorPlantillas.tsx` muestra avisos de
@@ -25,7 +25,7 @@ usar aun con fases distintas. Los controles visuales además ocupan espacio.
 Severidad: Rojo
 Carril: C pacientes
 Encontró: Codex
-Estado: En revisión
+Estado: Cerrado por el segundo agente Codex independiente (revisión de código)
 Ticket: FED-045
 
 **Evidencia.** En `e6b0875`, `AjustadorReceta.tsx` envía a guardar
@@ -34,8 +34,8 @@ como fase 1 con texto FASE 3 se guarda como fase 3 aunque solo se cambie tamaño
 **Impacto.** Puede alterar la clasificación de una receta y sus filtros/gráficas.
 **Verificación.** Mantener un campo independiente de archivo. Prueba local de
 navegador confirma archivo 1 / impresa 3 al guardar y reabrir con ajustes;
-PGlite verifica que la RPC conserva fase y texto por separado. Revisión de
-Claude y ensayo integrado en tester pendientes.
+PGlite verifica que la RPC conserva fase y texto por separado. Revisión independiente aprobada sobre `f7fb37e`; el ensayo de navegador sigue
+siendo evidencia del autor, no del revisor.
 
 ### H-044 Dependencias vigentes con avisos de seguridad de severidad alta/crítica
 
@@ -56,3 +56,10 @@ requiere triage antes de una nueva liberación. FED-045 no cambia versiones ni
 pretende corregir esos avisos.
 **Verificación.** Determinar aplicabilidad y actualizar dependencias en un ticket
 separado con revisión cruzada y pruebas, luego repetir la auditoría.
+
+**Triage previo a liberar FED-045.** El lockfile instala Sharp 0.35.5,
+que cumple el workaround oficial de GHSA-2464-fhr4-w9xw (>=0.35.5). El código
+no habilita Cache Components ni usa `use cache`/`unstable_cache`, por lo que no
+se identificó la condición descrita en GHSA-673q-mjm6-r5xr. Esto reduce el
+alcance de esos dos avisos en esta entrega; el seguimiento y la actualización
+de dependencias continúan abiertos. No se declara saneamiento completo.

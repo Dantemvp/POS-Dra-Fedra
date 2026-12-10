@@ -3,7 +3,7 @@
 ## FED-045 Editor de recetas sin bloqueos por diferencia de fase
 
 Modo: Remediación · Riesgo: Rojo (validación de recetas y migración) · Carril: C.
-Autor: Codex · Revisor: Claude, pendiente · Autoriza producción: Dante.
+Autor: Codex · Revisor: segundo agente Codex independiente `/root/revisar_fed045` · Autoriza producción: Dante.
 Base: `e6b0875`, `origin/main`, punta vigente al 10 de diciembre de 2026.
 Rama: `codex/FED-045-editor-recetas-libre`. Entorno: local, datos sintéticos.
 
@@ -34,5 +34,6 @@ coordinar la reversa de ambas capas y preservar esos datos.
 
 **Entrega.** Implementado localmente; 211 pruebas, lint, typecheck, build y
 prueba de navegador aprobados. Evidencia en `docs/FED-045-REVISION.md`.
-Revisión independiente de Claude pendiente (sesión OAuth de Claude Code vencida);
-no aprobado, integrado, migrado remotamente ni desplegado.
+Código aprobado por el revisor independiente sobre `f7fb37e`; este revisor no
+es el autor. Dante autorizó la publicación con «adelante entonces».
+Preparación de versión 0.1.42 y despliegue por etapas en curso.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { leerMigracion } from './fixtures/nom004.mjs';
 import { fechaNacimientoValida } from '../src/lib/fecha-nacimiento.ts';
@@ -160,4 +161,10 @@ test('FED-045: fases distintas se crean y editan sin cambiar datos previos ni pe
  await db.exec("reset role; update usuarios set rol='farmacia'; set role authenticated");
  await assert.rejects(crear(1,'FASE 3: 21 días'), /permiso/);
  await assert.rejects(db.query('select editar_receta($1,$2,$3,$4)', [id,1,items,JSON.stringify(ajustes)]), /permiso/);
+ // Ensayo de reversa con la definición capturada de producción, solo en PGlite.
+ await db.exec('reset role');
+ await db.exec(readFileSync(new URL('../docs/sql/FED-045-reversa.sql', import.meta.url), 'utf8'));
+ await db.exec("update usuarios set rol='gerente'; set role authenticated");
+ await assert.rejects(crear(1,'FASE 3: 21 días'), /coincidir/);
+ assert.deepEqual((await db.query('select fase,ajustes_impresion from recetas where id=$1', [id])).rows[0], receta);
 });
