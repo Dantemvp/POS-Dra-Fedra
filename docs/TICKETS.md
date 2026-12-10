@@ -34,5 +34,5 @@ coordinar la reversa de ambas capas y preservar esos datos.
 
 **Entrega.** Implementado localmente; 211 pruebas, lint, typecheck, build y
 prueba de navegador aprobados. Evidencia en `docs/FED-045-REVISION.md`.
-Revisión independiente de Claude pendiente;
+Revisión independiente de Claude pendiente (sesión OAuth de Claude Code vencida);
 no aprobado, integrado, migrado remotamente ni desplegado.

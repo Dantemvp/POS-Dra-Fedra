@@ -54,6 +54,13 @@ migración para que el guardado acepte diferencias en un entorno desplegado.
   La calibración física y un ensayo integrado en tester quedan al revisor.
 - `git diff --check`: aprobado.
 
+## Revisión independiente intentada
+
+Se ejecutó Claude Code en modo de lectura, con el diff y el contexto del pedido.
+No pudo comenzar la revisión: su sesión OAuth venció y no se pudo renovar. No
+se obtuvo aprobación ni se modificaron credenciales. Requiere restablecer esa
+sesión o que Claude revise el PR desde otra sesión autorizada.
+
 ## Qué revisar antes de integrar
 
 Claude debe revisar el diff y la migración, confirmar la separación entre fase
