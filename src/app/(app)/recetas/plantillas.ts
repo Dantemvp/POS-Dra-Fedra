@@ -29,18 +29,3 @@ export function categoriasDe(plantillas: PlantillaReceta[]): string[] {
     return (ia === -1 ? ORDEN.length : ia) - (ib === -1 ? ORDEN.length : ib) || a.localeCompare(b, "es");
   });
 }
-
-// Varias hojas traen impresa una fase distinta a la de su carpeta, y de forma
-// sistemática: las de "FASE 2" dicen FASE 3. Mientras el consultorio no decida
-// cuál manda, la pantalla lo señala en vez de elegir por su cuenta.
-export function faseDeEtiqueta(faseTexto: string | null): number | null {
-  if (!faseTexto) return null;
-  const m = faseTexto.match(/^\s*FASE\s+(\d+)/i);
-  return m ? Number(m[1]) : null;
-}
-
-export function etiquetaDiscrepa(plantilla: PlantillaReceta): boolean {
-  const impresa = faseDeEtiqueta(plantilla.fase_texto);
-  if (impresa === null || plantilla.fases.length === 0) return false;
-  return !plantilla.fases.includes(impresa);
-}
