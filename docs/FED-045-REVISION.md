@@ -99,3 +99,26 @@ lo tiene y permite operar sobre los IDs verificados. La aplicación se construir
 con `--prod --skip-domain`, se verificará y luego se promoverá. La migración
 será únicamente la nueva función, sin ejecutar otras migraciones pendientes.
 La evidencia final de publicación se agregará al terminar.
+
+
+## Resultado de publicación
+
+Publicado el 10 de diciembre de 2026 como **0.1.42**, con la autorización de
+Dante. La punta final `03197df` fue aprobada de nuevo por el revisor
+`/root/revisar_fed045`, quien repitió las 7/7 pruebas incluida la reversa.
+PR #58 fusionado en `65c210f`; no se cambió código después de esa aprobación.
+
+Despliegue `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j`, fuente `03197df`, READY.
+Se comprobó primero su URL sin asignar dominio y después se promovió a
+`https://sistema-fedra.vercel.app`. Login público: HTTP 200 y versión0.1.42;
+`/recetas` sin sesión: 307 a login. No se probó guardado sobre registros reales.
+
+Se aplicó solo el SQL revisado de `20261210173812_permitir_fases_receta_distintas.sql`.
+Supabase lo registró como `20261210180611`, nombre
+`permitir_fases_receta_distintas_fed045`. Se comprobó por introspección la
+eliminación de la comparación, conservación de duración/origen histórico,
+`security_definer=false` y `search_path=public, pg_temp`. No hubo DML sobre
+pacientes, recetas, ventas ni inventario. No se extrajeron secretos.
+
+La vuelta al despliegue anterior y la migración compensatoria están identificadas
+en `docs/LIBERACIONES.md`; la reversa SQL fue ensayada localmente, no en producción.
