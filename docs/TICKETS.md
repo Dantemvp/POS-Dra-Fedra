@@ -4,8 +4,8 @@
 
 Modo: Remediación · Riesgo: Rojo (validación de recetas y migración) · Carril: C.
 Autor: Codex · Revisor: segundo agente Codex independiente `/root/revisar_fed045` · Autoriza producción: Dante.
-Base: `e6b0875`, `origin/main`, punta vigente al 10 de diciembre de 2026.
-Rama: `codex/FED-045-editor-recetas-libre`. Entorno: local, datos sintéticos.
+Base: `e6b0875`, `origin/main`, punta al inicio del trabajo el 10 de diciembre de 2026.
+Rama: `codex/FED-045-editor-recetas-libre`. Entornos: pruebas locales sintéticas; publicación productiva autorizada.
 
 **Regla confirmada por Dante.** El personal puede elegir una combinación aunque
 su grupo y la fase impresa difieran y editar la receta. Esa diferencia no debe
@@ -24,7 +24,9 @@ aditiva de la función de validación y documentación de este ticket.
 el borrador, confirmar una sola vez, editar/guardar/reabrir con fases distintas,
 imprimir conservando el límite del área manuscrita y abrir/cerrar ajustes sin
 perder valores. Pruebas SQL con PGlite y datos ficticios; pruebas de interacción,
-typecheck, lint y build locales. Ninguna consulta a producción.
+typecheck, lint y build locales. Las pruebas de datos fueron locales; en
+producción se inspeccionaron metadatos, se aplicó la migración autorizada y
+se verificaron respuestas HTTP sin consultar registros clínicos.
 
 **Reversa.** Revertir el commit de aplicación. Para SQL, aplicar una nueva
 migración que restituya el cuerpo anterior de `validar_fase_receta` de la
@@ -32,8 +34,10 @@ migración 052; no reescribir migraciones aplicadas ni modificar recetas creadas
 La validación anterior volvería a impedir editar recetas con fases distintas;
 coordinar la reversa de ambas capas y preservar esos datos.
 
-**Entrega.** Implementado localmente; 211 pruebas, lint, typecheck, build y
-prueba de navegador aprobados. Evidencia en `docs/FED-045-REVISION.md`.
-Código aprobado por el revisor independiente sobre `f7fb37e`; este revisor no
-es el autor. Dante autorizó la publicación con «adelante entonces».
-Preparación de versión 0.1.42 y despliegue por etapas en curso.
+**Entrega.** Publicado como 0.1.42, después de revisión independiente de
+`/root/revisar_fed045` y autorización de Dante. PR #58 integrado en `65c210f`;
+fuente desplegada `03197df`, despliegue `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j`.
+Migración remota `20261210180611` aplicada y comprobada por introspección.
+211 pruebas iniciales, 7/7 pruebas de revisión/reversa, lint, typecheck, build,
+navegador local y smoke HTTP aprobados. Evidencia en `docs/LIBERACIONES.md` y
+`docs/FED-045-REVISION.md`. No se probó con pacientes ni ventas reales.

@@ -1,7 +1,7 @@
 # FED-045 · entrega para revisión independiente
 
 Fecha: 10 de diciembre de 2026. Autor: Codex. Revisor: segundo agente Codex independiente `/root/revisar_fed045`.
-Estado: código aprobado para integración por el revisor independiente; publicación autorizada por Dante el 10 de diciembre de 2026 con «adelante entonces».
+Estado: publicado y verificado como 0.1.42, tras revisión independiente y autorización de Dante.
 Base exacta: `e6b0875`. Rama: `codex/FED-045-editor-recetas-libre`.
 
 ## Cambio y causa
@@ -27,8 +27,9 @@ La migración nueva reemplaza únicamente el cuerpo de la función del trigger:
 retira el formato obligatorio `FASE N` y la igualdad con `recetas.fase`.
 Conserva fase positiva, duración y restricciones del origen histórico.
 No cambia filas existentes, RLS, permisos, roles ni las RPC de captura/edición.
-No se ha aplicado a ninguna base remota. La aplicación nueva requiere esa
-migración para que el guardado acepte diferencias en un entorno desplegado.
+Al terminar la implementación local todavía no se había aplicado en remoto.
+Posteriormente se aplicó con autorización, antes de promover la aplicación,
+como se detalla en el resultado de publicación.
 
 ## Verificación ejecutada
 
@@ -73,7 +74,7 @@ tester remoto, migración productiva ni impresión física.
 
 Dante autorizó continuar hasta publicar con «adelante entonces». La versión
 0.1.42 solo identifica esta liberación; no cambia dependencias ni lógica
-adicional. La verificación del despliegue y la migración se registran al terminar.
+adicional. La verificación del despliegue y la migración está registrada abajo.
 
 ## Reversa
 
@@ -86,7 +87,8 @@ ambas capas y conservar esos registros. No reescribir migraciones aplicadas.
 ## Autorización y preflight de publicación
 
 Dante autorizó continuar el 10 de diciembre con «adelante entonces».
-Se comprobó por metadatos que producción sigue en `e6b0875`, despliegue
+Antes de publicar, se comprobó por metadatos que producción estaba en
+`e6b0875`, despliegue
 `dpl_Hkxu6HPopxwVgpPWB8NhQBbfSfZ7`, proyecto `sistema-fedra`, equipo
 `dantemvps-projects`. Supabase productivo es `kxtznwgdpvbtlsedmjap`.
 Solo se inspeccionaron funciones, columnas, triggers e historial de migraciones.
@@ -95,7 +97,30 @@ del trigger quedó en `docs/sql/FED-045-reversa.sql`; la prueba PGlite ensaya
 esa reversa y comprueba que no modifica las filas sintéticas ya creadas.
 
 La conexión Vercel del plugin no tiene acceso al equipo; la CLI autorizada sí
-lo tiene y permite operar sobre los IDs verificados. La aplicación se construirá
-con `--prod --skip-domain`, se verificará y luego se promoverá. La migración
-será únicamente la nueva función, sin ejecutar otras migraciones pendientes.
-La evidencia final de publicación se agregará al terminar.
+lo tiene y permitió operar sobre los IDs verificados. La aplicación se construyó
+con `--prod --skip-domain`, se verificó y luego se promovió. La migración
+consistió únicamente en la nueva función, sin ejecutar otras migraciones.
+La evidencia final de publicación se detalla a continuación.
+
+
+## Resultado de publicación
+
+Publicado el 10 de diciembre de 2026 como **0.1.42**, con la autorización de
+Dante. La punta final `03197df` fue aprobada de nuevo por el revisor
+`/root/revisar_fed045`, quien repitió las 7/7 pruebas incluida la reversa.
+PR #58 fusionado en `65c210f`; no se cambió código después de esa aprobación.
+
+Despliegue `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j`, fuente `03197df`, READY.
+Se comprobó primero su URL sin asignar dominio y después se promovió a
+`https://sistema-fedra.vercel.app`. Login público: HTTP 200 y versión0.1.42;
+`/recetas` sin sesión: 307 a login. No se probó guardado sobre registros reales.
+
+Se aplicó solo el SQL revisado de `20261210173812_permitir_fases_receta_distintas.sql`.
+Supabase lo registró como `20261210180611`, nombre
+`permitir_fases_receta_distintas_fed045`. Se comprobó por introspección la
+eliminación de la comparación, conservación de duración/origen histórico,
+`security_definer=false` y `search_path=public, pg_temp`. No hubo DML sobre
+pacientes, recetas, ventas ni inventario. No se extrajeron secretos.
+
+La vuelta al despliegue anterior y la migración compensatoria están identificadas
+en `docs/LIBERACIONES.md`; la reversa SQL fue ensayada localmente, no en producción.
