@@ -1,0 +1,39 @@
+# Tickets de cambios actuales
+
+## FED-045 Editor de recetas sin bloqueos por diferencia de fase
+
+Modo: Remediación · Riesgo: Rojo (validación de recetas y migración) · Carril: C.
+Autor: Codex · Revisor: segundo agente Codex independiente `/root/revisar_fed045` · Autoriza producción: Dante.
+Base: `e6b0875`, `origin/main`, punta vigente al 10 de diciembre de 2026.
+Rama: `codex/FED-045-editor-recetas-libre`. Entorno: local, datos sintéticos.
+
+**Regla confirmada por Dante.** El personal puede elegir una combinación aunque
+su grupo y la fase impresa difieran y editar la receta. Esa diferencia no debe
+impedir guardar ni imprimir. Al elegir, una ventana muestra el contenido y pide
+confirmar sin casilla de revisión con la doctora. Los ajustes de tamaño,
+separación y posición se agrupan en un desplegable cerrado por defecto.
+
+**Causa y alcance.** El selector muestra dos avisos y exige una casilla; la
+validación TypeScript y el trigger SQL rechazan diferencias. El ajuste mínimo
+retira esa comparación en ambas capas, conserva fase válida y duración, y no
+modifica permisos, medicamentos, stock, pacientes ni recetas existentes.
+Archivos permitidos: selector, ajustador, helpers de fase y catálogo, pruebas, migración
+aditiva de la función de validación y documentación de este ticket.
+
+**Aceptación y pruebas.** Elegir combinaciones entre grupos, cancelar sin perder
+el borrador, confirmar una sola vez, editar/guardar/reabrir con fases distintas,
+imprimir conservando el límite del área manuscrita y abrir/cerrar ajustes sin
+perder valores. Pruebas SQL con PGlite y datos ficticios; pruebas de interacción,
+typecheck, lint y build locales. Ninguna consulta a producción.
+
+**Reversa.** Revertir el commit de aplicación. Para SQL, aplicar una nueva
+migración que restituya el cuerpo anterior de `validar_fase_receta` de la
+migración 052; no reescribir migraciones aplicadas ni modificar recetas creadas.
+La validación anterior volvería a impedir editar recetas con fases distintas;
+coordinar la reversa de ambas capas y preservar esos datos.
+
+**Entrega.** Implementado localmente; 211 pruebas, lint, typecheck, build y
+prueba de navegador aprobados. Evidencia en `docs/FED-045-REVISION.md`.
+Código aprobado por el revisor independiente sobre `f7fb37e`; este revisor no
+es el autor. Dante autorizó la publicación con «adelante entonces».
+Preparación de versión 0.1.42 y despliegue por etapas en curso.

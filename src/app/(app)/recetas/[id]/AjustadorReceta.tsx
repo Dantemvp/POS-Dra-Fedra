@@ -82,16 +82,6 @@ function calcularImc(peso: string, estatura: string): string {
   return (kg / (m * m)).toFixed(1);
 }
 
-// La columna `fase` sigue siendo numérica porque de ella dependen el filtro de
-// recetas y las gráficas del panel. Se deduce del primer número del texto para
-// que Fernanda escriba una sola vez.
-function faseNumericaDe(texto: string): number | null {
-  const encontrado = texto.match(/\d+/);
-  if (!encontrado) return null;
-  const numero = Number(encontrado[0]);
-  return Number.isSafeInteger(numero) && numero >= 0 ? numero : null;
-}
-
 function prepararItems(items: ItemImprimible[]): ItemEditable[] {
   return items.map((item, indice) => ({ ...item, clave: item.id ?? `nuevo-${indice}` }));
 }
@@ -159,6 +149,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
   const [guardando, iniciarGuardado] = useTransition();
   const [editando, setEditando] = useState(false);
   const [items, setItems] = useState<ItemEditable[]>(originales);
+  const [fase, setFase] = useState<number | null>(faseInicial);
   const [faseTexto, setFaseTexto] = useState(() => textoFaseInicial(ajustes, faseInicial));
   const [metricas, setMetricas] = useState<MetricasReceta>(() => metricasIniciales(ajustes, metricasReceta));
   const [imcManual, setImcManual] = useState(() => imcEscritoAMano(ajustes));
@@ -231,6 +222,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
       indicaciones: item.indicaciones,
     })));
     setSiguienteId((id) => id + plantilla.items.length);
+    setFase(plantilla.fases[0] ?? fase);
     if (plantilla.fase_texto) setFaseTexto(plantilla.fase_texto);
     setMensaje(`Plantilla "${plantilla.nombre}" cargada. Revisa y guarda.`);
   }
@@ -249,6 +241,7 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
 
   function restablecer() {
     setItems(originales);
+    setFase(faseInicial);
     setFaseTexto(textoFaseInicial(ajustes, faseInicial));
     setMetricas(metricasIniciales(ajustes, metricasReceta));
     setImcManual(imcEscritoAMano(ajustes));
@@ -260,13 +253,13 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
     setMensaje("");
   }
 
-  const bloqueoImpresion = historica ? null : errorFaseReceta(faseNumericaDe(faseTexto), faseTexto);
+  const bloqueoImpresion = historica ? null : errorFaseReceta(fase, faseTexto);
   function guardar() {
     setMensaje("");
     iniciarGuardado(async () => {
       const resultado = await guardarReceta(
         recetaId,
-        faseNumericaDe(faseTexto),
+        fase,
         items.map(({ id, medicamento, dosis, duracion_dias, indicaciones }) => ({
           id,
           medicamento,
@@ -346,25 +339,12 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
           </div>
 
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <label className="text-sm text-zinc-700">Fase y duración
+            <label className="text-sm text-zinc-700">Fase para archivar
+              <input type="number" min="1" max="999" value={fase ?? ""} onChange={(e) => setFase(e.target.value ? Number(e.target.value) : null)} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+            </label>
+            <label className="text-sm text-zinc-700">Fase y duración impresas
               <input value={faseTexto} onChange={(e) => setFaseTexto(e.target.value)} maxLength={MAX_TEXTO_FASE} placeholder="FASE 2: 21 días" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
-              <span className="mt-1 block text-xs text-zinc-500">
-                Texto libre, se imprime tal cual. {faseNumericaDe(faseTexto) === null
-                  ? "Sin un número la receta deja de aparecer en el filtro por fase."
-                  : `Se archiva como fase ${faseNumericaDe(faseTexto)}.`}
-              </span>
-            </label>
-            <label className="text-sm text-zinc-700">Texto {tamano.toFixed(1)}
-              <input type="range" min="1.2" max="1.7" step="0.1" value={tamano} onChange={(e) => setTamano(Number(e.target.value))} className="mt-3 w-full" />
-            </label>
-            <label className="text-sm text-zinc-700">Separación {separacion.toFixed(1)}
-              <input type="range" min="0.6" max="2" step="0.1" value={separacion} onChange={(e) => setSeparacion(Number(e.target.value))} className="mt-3 w-full" />
-            </label>
-            <label className="text-sm text-zinc-700">Mover horizontal
-              <input type="range" min="3" max="10" step="0.5" value={izquierda} onChange={(e) => setIzquierda(Number(e.target.value))} className="mt-3 w-full" />
-            </label>
-            <label className="text-sm text-zinc-700">Mover vertical
-              <input type="range" min="25" max="36" step="0.5" value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-3 w-full" />
+              <span className="mt-1 block text-xs text-zinc-500">Se imprime tal cual. Puedes usar una fase distinta de la que eliges para archivar.</span>
             </label>
           </div>
 
@@ -395,6 +375,23 @@ export default function AjustadorReceta({ recetaId, nombre, edad, fecha, folio, 
           <button type="button" onClick={agregar} className="mt-3 rounded-lg border border-dashed border-zinc-400 px-3 py-2 text-sm font-medium text-zinc-700">
             + Agregar medicamento
           </button>
+          <details className="mt-4 rounded-xl border border-zinc-200 bg-stone-50 p-3">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-800">Tamaño y posición</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <label className="text-sm text-zinc-700">Texto {tamano.toFixed(1)}
+                <input type="range" min="1.2" max="1.7" step="0.1" value={tamano} onChange={(e) => setTamano(Number(e.target.value))} className="mt-3 w-full" />
+              </label>
+              <label className="text-sm text-zinc-700">Separación {separacion.toFixed(1)}
+                <input type="range" min="0.6" max="2" step="0.1" value={separacion} onChange={(e) => setSeparacion(Number(e.target.value))} className="mt-3 w-full" />
+              </label>
+              <label className="text-sm text-zinc-700">Mover horizontal
+                <input type="range" min="3" max="10" step="0.5" value={izquierda} onChange={(e) => setIzquierda(Number(e.target.value))} className="mt-3 w-full" />
+              </label>
+              <label className="text-sm text-zinc-700">Mover vertical
+                <input type="range" min="25" max="36" step="0.5" value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-3 w-full" />
+              </label>
+            </div>
+          </details>
           <button type="button" disabled={guardando} onClick={guardar} className="mt-3 w-full rounded-lg bg-zinc-900 px-4 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50">
             {guardando ? "Guardando…" : "Guardar receta"}
           </button>

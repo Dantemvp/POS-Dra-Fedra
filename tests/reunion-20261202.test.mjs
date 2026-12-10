@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { leerMigracion } from './fixtures/nom004.mjs';
 import { fechaNacimientoValida } from '../src/lib/fecha-nacimiento.ts';
@@ -17,11 +18,13 @@ test('P01/F01: día mayor de 12, bisiesto, fechas imposibles y futuro',()=>{
  assert.equal(tituloRemoto('II. Antecedentes heredofamiliares'),'En tu familia');
  assert.equal(tituloRemoto('III. Personales no patológicos'),'En tu persona');
 });
-test('R01/R02/A01: fórmula exacta con entrada en cm; fase coherente y alias',()=>{
+test('R01/R02/A01: fórmula exacta con entrada en cm; fase independiente y alias',()=>{
  const r=pesosSolicitados(164); assert.ok(Math.abs(r.maximo-66.97104)<1e-10); assert.ok(Math.abs(r.sugerido-64.97104)<1e-10);
  for(const v of [null,'',1.64,'texto',Infinity,0])assert.equal(pesosSolicitados(v),null);
  assert.equal(errorFaseReceta(1,'Fase 1: 21 días'),null);
- for(const [f,t] of [[null,''],[1,'21 días'],[1,'Fase 2: 21 días'],[1,'Fase 1']])assert.ok(errorFaseReceta(f,t));
+ assert.equal(errorFaseReceta(1,'Fase 2: 21 días'),null);
+ assert.equal(errorFaseReceta(3,'Combinado: 21 días'),null);
+ for(const [f,t] of [[null,''],[0,'21 días'],[1.5,'21 días'],[1,'Fase 1']])assert.ok(errorFaseReceta(f,t));
  for(const v of ['alexa','tania','xithlaly'])assert.equal(usuarioAccesoValido(v),true);
  for(const v of ['ALEXA','al exa','x','../admin'])assert.equal(usuarioAccesoValido(v),false);
 });
@@ -86,11 +89,12 @@ test('R02/R04/A01: receta atómica, fase/duración obligatorias, títulos sin to
  await db.exec('alter table recetas add column if not exists es_historico boolean default false;alter table recetas add column metricas jsonb;alter table recetas add column ajustes_impresion jsonb;alter table receta_items add column orden int');
  await db.exec(leerMigracion('20260915000045_plantillas_receta.sql'));
  await db.exec(leerMigracion('20261203000052_recetas_revisadas.sql'));
+ await db.exec(leerMigracion('20261210173812_permitir_fases_receta_distintas.sql'));
  await db.exec(leerMigracion('20261203000053_usuarios_acceso.sql'));
  await db.exec('grant select on plantillas_receta to authenticated;set role authenticated');
  const items=JSON.stringify([{medicamento:'Ejemplo A',dosis:'Texto ficticio',indicaciones:'',duracion_dias:21},{medicamento:'Ejemplo B',dosis:'Texto ficticio',indicaciones:'',duracion_dias:21}]);
  const crear=(fase,texto,item=items)=>db.query('select crear_receta_revisada($1,$2,$3,null,$4) id',[paciente,fase,item,texto]);
- await assert.rejects(crear(null,''),/fase/);await assert.rejects(crear(1,'Fase 2: 21 días'),/fase/);
+ await assert.rejects(crear(null,''),/fase/);await assert.rejects(crear(1,'Fase 2'),/duración/);
  await assert.rejects(crear(1,'Fase 1: 21 días',JSON.stringify([{medicamento:''}])));
  assert.equal((await db.query('select * from recetas')).rows.length,0);
  await assert.rejects(db.query('insert into recetas(paciente_id,es_historico) values($1,true)',[paciente]),/histórica/);
@@ -125,4 +129,42 @@ test('P02: clínica elimina solo documentos del bucket y paciente autorizado; fa
  assert.equal((await db.query('delete from storage.objects returning id')).rows.length,0);
  await db.exec("reset role;update usuarios set rol='gerente';set role authenticated");
  assert.equal((await db.query('delete from storage.objects returning id')).rows.length,1);
+});
+
+test('FED-045: fases distintas se crean y editan sin cambiar datos previos ni permisos', async t => {
+ const db = await base(t);
+ await db.exec('alter table recetas add column if not exists es_historico boolean default false; alter table recetas add column metricas jsonb');
+ await db.exec(leerMigracion('20260910000041_editar_receta_atomica.sql'));
+ await db.exec(leerMigracion('20260915000045_plantillas_receta.sql'));
+ await db.exec(leerMigracion('20261203000052_recetas_revisadas.sql'));
+ await db.exec('set role authenticated');
+ const items = JSON.stringify([{medicamento:'PRUEBA medicamento',dosis:'Indicación ficticia',duracion_dias:21,indicaciones:''}]);
+ const crear = (fase, texto) => db.query('select crear_receta_revisada($1,$2,$3,null,$4) id', [paciente,fase,items,texto]);
+ await assert.rejects(crear(1,'FASE 3: 21 días'), /coincidir/);
+ const anterior = (await crear(1,'FASE 1: 21 días')).rows[0].id;
+ const retrato = (await db.query('select * from recetas where id=$1', [anterior])).rows;
+ await db.exec('reset role');
+ await db.exec(leerMigracion('20261210173812_permitir_fases_receta_distintas.sql'));
+ await db.exec('set role authenticated');
+ assert.deepEqual((await db.query('select * from recetas where id=$1', [anterior])).rows, retrato);
+ const id = (await crear(1,'FASE 3: 21 días')).rows[0].id;
+ const ajustes = {tamano:1.4,separacion:1.1,izquierda:6,inicio:29,mostrar_metricas:false,fase_texto:'Combinado: 30 días'};
+ await db.query('select editar_receta($1,$2,$3,$4)', [id,1,items,JSON.stringify(ajustes)]);
+ const receta = (await db.query('select fase,ajustes_impresion from recetas where id=$1', [id])).rows[0];
+ assert.equal(receta.fase,1);
+ assert.deepEqual(receta.ajustes_impresion,ajustes);
+ assert.equal((await db.query('select medicamento from receta_items where receta_id=$1', [id])).rows[0].medicamento,'PRUEBA medicamento');
+ await assert.rejects(crear(null,'FASE 3: 21 días'), /fase/);
+ await assert.rejects(crear(1,'FASE 3'), /duración/);
+ await assert.rejects(db.query('update recetas set es_historico=true where id=$1', [id]), /histórico/);
+ await assert.rejects(db.query('insert into recetas(paciente_id,es_historico) values($1,true)', [paciente]), /histórica/);
+ await db.exec("reset role; update usuarios set rol='farmacia'; set role authenticated");
+ await assert.rejects(crear(1,'FASE 3: 21 días'), /permiso/);
+ await assert.rejects(db.query('select editar_receta($1,$2,$3,$4)', [id,1,items,JSON.stringify(ajustes)]), /permiso/);
+ // Ensayo de reversa con la definición capturada de producción, solo en PGlite.
+ await db.exec('reset role');
+ await db.exec(readFileSync(new URL('../docs/sql/FED-045-reversa.sql', import.meta.url), 'utf8'));
+ await db.exec("update usuarios set rol='gerente'; set role authenticated");
+ await assert.rejects(crear(1,'FASE 3: 21 días'), /coincidir/);
+ assert.deepEqual((await db.query('select fase,ajustes_impresion from recetas where id=$1', [id])).rows[0], receta);
 });
