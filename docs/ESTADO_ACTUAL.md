@@ -3,12 +3,13 @@
 Actualizado: 10 de diciembre de 2026, desde la Mac de Dante.
 
 La copia inicial de este equipo estaba en FED-023, de septiembre. Tras
-`git fetch origin --prune`, `origin/main` apunta a `e6b0875` (PR #57) y contiene
-el editor que Dante describió. `origin/codex/fedra-integration` apunta a
-`c8ba668`, anterior a estos flujos. FED-045 parte de `origin/main`; no se cambió
-la configuración del repositorio ni se fusionó ninguna rama.
+`git fetch origin --prune`, al iniciar, `origin/main` apuntaba a `e6b0875`
+(PR #57) y contenía el editor que Dante describió. La integración antigua
+estaba en `c8ba668`. FED-045 partió de esa punta de `main` y después se
+fusionó mediante PR #58 en `65c210f`. No se cambió la configuración del repositorio.
 
-- Trabajo actual: `codex/FED-045-editor-recetas-libre`, worktree separado.
+- Rama del código: `codex/FED-045-editor-recetas-libre`, ya integrada.
+- Cierre documental: `codex/FED-045-publicacion`, en el mismo worktree separado.
 - Implementación: fases de archivo e impresión independientes, confirmación
   de plantillas en modal, controles visuales en desplegable.
 - Evidencia: `docs/FED-045-REVISION.md`; alcance: `docs/TICKETS.md`.

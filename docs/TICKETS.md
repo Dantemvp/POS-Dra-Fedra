@@ -4,8 +4,8 @@
 
 Modo: Remediación · Riesgo: Rojo (validación de recetas y migración) · Carril: C.
 Autor: Codex · Revisor: segundo agente Codex independiente `/root/revisar_fed045` · Autoriza producción: Dante.
-Base: `e6b0875`, `origin/main`, punta vigente al 10 de diciembre de 2026.
-Rama: `codex/FED-045-editor-recetas-libre`. Entorno: local, datos sintéticos.
+Base: `e6b0875`, `origin/main`, punta al inicio del trabajo el 10 de diciembre de 2026.
+Rama: `codex/FED-045-editor-recetas-libre`. Entornos: pruebas locales sintéticas; publicación productiva autorizada.
 
 **Regla confirmada por Dante.** El personal puede elegir una combinación aunque
 su grupo y la fase impresa difieran y editar la receta. Esa diferencia no debe
@@ -24,7 +24,9 @@ aditiva de la función de validación y documentación de este ticket.
 el borrador, confirmar una sola vez, editar/guardar/reabrir con fases distintas,
 imprimir conservando el límite del área manuscrita y abrir/cerrar ajustes sin
 perder valores. Pruebas SQL con PGlite y datos ficticios; pruebas de interacción,
-typecheck, lint y build locales. Ninguna consulta a producción.
+typecheck, lint y build locales. Las pruebas de datos fueron locales; en
+producción se inspeccionaron metadatos, se aplicó la migración autorizada y
+se verificaron respuestas HTTP sin consultar registros clínicos.
 
 **Reversa.** Revertir el commit de aplicación. Para SQL, aplicar una nueva
 migración que restituya el cuerpo anterior de `validar_fase_receta` de la
