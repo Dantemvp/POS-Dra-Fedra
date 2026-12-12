@@ -70,3 +70,10 @@ Revertir el código de alta si es necesario. Conservar la nueva pregunta opciona
 y sus respuestas: no borrar el campo ni reescribir historias existentes. Si se
 decide ocultar la pregunta, hacerlo mediante otra migración autorizada, sin
 eliminar evidencia. No se reescriben migraciones aplicadas.
+
+
+## Publicación autorizada · 12 de diciembre de 2026
+
+Dante solicitó explícitamente «necesito que despliegues todo lo que hicimos».
+Se prepara versión 0.1.43; solo cambia el identificador de versión respecto al
+código aprobado, sin actualizar dependencias. Verificación de destinos en curso.
