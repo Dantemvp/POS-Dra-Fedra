@@ -38,16 +38,23 @@ Evidencia completa: `docs/LIBERACIONES.md` y `docs/FED-045-REVISION.md`.
 La calibración física de la impresora y una captura clínica real siguen fuera
 de las pruebas realizadas. H-044 mantiene seguimiento separado de dependencias.
 
-## Cambio preparado: FED-046
+## Estado vigente · 12 de diciembre de 2026 · FED-046
 
-- Trabajo actual: `codex/FED-046-direccion-whatsapp`, base `ce34ed4`, worktree
-  separado. La referencia al cierre FED-045 arriba describe la entrega anterior.
-- Nombre y WhatsApp obligatorios en alta; dirección opcional en alta y plantilla
-  de historia clínica (captura interna y formulario remoto).
-- 221 pruebas, lint, TypeScript, build y navegador sintético aprobados.
-- Código aprobado por el segundo agente independiente `/root/revisar_fed045`.
-- Migración preparada: `20261210193928_direccion_opcional_historia.sql`.
-  No aplicada remotamente. FED-046 no está desplegado; la última publicación
-  verificada sigue siendo 0.1.42 de FED-045.
-- Evidencia y reversa: `docs/FED-046-REVISION.md`. Pendiente autorización
-  específica de Dante para migración/despliegue de este nuevo cambio.
+Los datos anteriores describen la publicación previa FED-045. La versión activa
+actual es **0.1.43**, con ambas entregas incluidas.
+
+- Fuente desplegada `f3c1ff51a51053cadd73e23b23575123501aba33`, aprobada por
+  segundo agente independiente `/root/revisar_fed045` y autorizada por Dante.
+- PR60 integrado en `23f047164cb7b3920b0e667849d93304ba992da2`.
+- Despliegue `dpl_KM2zaN1SvuHkPMTnD5UTJQi22DKf`, READY, dominio habitual
+  https://sistema-fedra.vercel.app. Proyecto Vercel y equipo sin cambios.
+- Alta: nombre/WhatsApp obligatorios, dirección opcional. Historia clínica
+  interna/pública: Dirección opcional en I. Identificación.
+- Migración Supabase `20261212191455`, `direccion_opcional_historia_fed046`,
+  corresponde a `20261210193928_direccion_opcional_historia.sql`.
+- Verificación HTTP y navegador público aprobadas; sin registros reales para
+  probar. Evidencia y límites en `docs/FED-046-REVISION.md`.
+- Reversa: despliegue anterior `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j`, conservar
+  campo y respuestas. No borrar evidencia clínica.
+- Cierre documental en `codex/FED-046-publicacion`; código en
+  `codex/FED-046-direccion-whatsapp`, ya integrado.

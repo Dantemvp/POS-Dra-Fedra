@@ -40,3 +40,34 @@ constituye una restauración ni un respaldo completo de la base.
 
 **Pendientes fuera de esta entrega.** Calibración física de impresora, ensayo
 clínico con la operación del consultorio y seguimiento de dependencias H-044.
+
+
+## 0.1.43 · 12 de diciembre de 2026 · FED-046
+
+**Autorización:** Dante, «necesito que despliegues todo lo que hicimos».
+**Revisor:** segundo agente independiente `/root/revisar_fed045`, fuente
+`f3c1ff51a51053cadd73e23b23575123501aba33`. PR60, merge `23f0471`.
+**Producción:** https://sistema-fedra.vercel.app, READY,
+`dpl_KM2zaN1SvuHkPMTnD5UTJQi22DKf`, URL inmutable
+https://sistema-fedra-mk2pg6afs-dantemvps-projects.vercel.app.
+
+Alta con nombre/WhatsApp obligatorios y dirección opcional; Dirección opcional
+en historia clínica interna y formulario público. Incluye FED-045, sin cambios
+en sus correcciones de recetas.
+
+**Migración:** Supabase `kxtznwgdpvbtlsedmjap`, `20261212191455`, nombre
+`direccion_opcional_historia_fed046`. Contenido revisado en
+`20261210193928_direccion_opcional_historia.sql`. Solo agrega/reutiliza la
+pregunta y actualiza comentario de columna; no cambia pacientes/historias.
+
+**Proceso/verificación:** build productivo sin dominio, READY/commit/proyecto y
+login0.1.43 comprobados; migración e introspección; promoción del mismo build;
+login e historia HTTP200, pacientes sin sesión307. Navegador público confirma
+Dirección opcional y avance vacía con datos sintéticos en memoria. No se guardó
+ni consultó un registro real para probar.221 pruebas iniciales y13/13 enfocadas
+repetidas, lint/typecheck y build aprobados. Revisor no verificó servicios remotos.
+
+**Reversa:** aplicación anterior `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j` (0.1.42).
+Conservar la nueva pregunta y respuestas, sin eliminarlas. Ocultamiento solo por
+migración nueva autorizada si fuera necesario. No se ensayó restauración completa
+de base ni se prueba impresión física en esta entrega.

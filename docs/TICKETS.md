@@ -73,10 +73,11 @@ compatibles; migración idempotente, sin cambiar otras preguntas ni historias.
 
 **Reversa.** Revertir código de alta; para plantilla, ocultar el campo mediante
 una migración nueva si fuera necesario. No borrar el campo ni respuestas si ya
-fue utilizado. No ejecutar migración o despliegue productivos sin autorización
-específica de Dante para FED-046. Código aprobado; publicación pendiente de autorización.
+fue utilizado. Migración y despliegue autorizados expresamente por Dante el12 de diciembre
+con «necesito que despliegues todo lo que hicimos».
 
-**Entrega local.** Implementado; 221 pruebas, lint, TypeScript, build y navegador
-sintético aprobados. Revisión independiente del código aprobada; 13/13 pruebas
-fueron ejecutadas por el revisor. Ver `docs/FED-046-REVISION.md`.
-Sin migración ni despliegue remotos de FED-046. Falta autorización de publicación.
+**Entrega.** Publicado y verificado como0.1.43 el12 de diciembre. Revisor
+independiente aprobó fuente `f3c1ff5`; PR60 integrado en `23f0471`. Despliegue
+`dpl_KM2zaN1SvuHkPMTnD5UTJQi22DKf`, migración remota `20261212191455`.
+221 pruebas iniciales,13/13 enfocadas repetidas, lint/typecheck y build remoto
+aprobados. Ver `docs/FED-046-REVISION.md` y `docs/LIBERACIONES.md`.
