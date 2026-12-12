@@ -11,10 +11,9 @@ async function accion(cliente, invalidaciones) {
   fuente = fuente.replace('import { revalidatePath } from "next/cache";', `const revalidatePath = p => globalThis.${llave}.invalidaciones.push(p);`)
     .replace('import { createClient } from "@/lib/supabase/server";', `const createClient = async () => globalThis.${llave}.cliente;`);
   fuente = fuente.replace('"@/lib/fecha-nacimiento"', JSON.stringify(new URL('../src/lib/fecha-nacimiento.ts', import.meta.url).href));
-  for (const nombre of ['inbody-datos','identificacion-paciente']) fuente = fuente.replace(`"@/lib/${nombre}"`, JSON.stringify(new URL(`../src/lib/${nombre}.ts`, import.meta.url).href));
+  for (const nombre of ['inbody-datos','identificacion-paciente','paciente-edicion']) fuente = fuente.replace(`"@/lib/${nombre}"`, JSON.stringify(new URL(`../src/lib/${nombre}.ts`, import.meta.url).href));
   // La URL ya normalizada de Node evita diferencias de Windows/macOS.
   fuente = fuente.replace('"@/lib/historia-campos"', JSON.stringify(new URL('../src/lib/historia-campos.ts', import.meta.url).href));
-  fuente = fuente.replace(/import \{ puedeEditarPaciente, validarEdicionPaciente \} from [^;]+;/, `import { puedeEditarPaciente, validarEdicionPaciente } from ${JSON.stringify(new URL('../src/lib/paciente-edicion.ts', import.meta.url).href)};`);
   const codigo = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
   const modulo = await import(`data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`);
   return { editar: modulo.editarPaciente, limpiar: () => delete globalThis[llave] };

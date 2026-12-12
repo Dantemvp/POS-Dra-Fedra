@@ -48,8 +48,8 @@ export default function NuevoPaciente() {
             </select>
           </div>
           <div>
-            <label className={label}>WhatsApp</label>
-            <input name="telefono_wpp" className={input} placeholder="55 1234 5678" />
+            <label className={label} htmlFor="nuevo-paciente-whatsapp">WhatsApp *</label>
+            <input id="nuevo-paciente-whatsapp" name="telefono_wpp" type="tel" autoComplete="tel" required maxLength={30} className={input} placeholder="668 123 4567" />
           </div>
           <div>
             <label className={label}>Correo</label>
@@ -58,16 +58,14 @@ export default function NuevoPaciente() {
         </div>
 
         <div>
-          <label className={label}>Dirección *</label>
+          <label className={label} htmlFor="nuevo-paciente-direccion">Dirección (opcional)</label>
           <input
+            id="nuevo-paciente-direccion"
             name="direccion"
-            required
+            maxLength={1000}
             className={input}
             placeholder="Calle, número, colonia, ciudad"
           />
-          <p className="mt-1 text-[11px] text-zinc-400">
-            Requerida por COFEPRIS para la venta de medicamento controlado.
-          </p>
         </div>
 
         {state.error && (

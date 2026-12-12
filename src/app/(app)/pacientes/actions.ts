@@ -2,11 +2,10 @@
 
 import { CLAVE_ORIGINAL_INBODY, rutaInBodyValida, validarDatosInBody } from "@/lib/inbody-datos";
 import { puedeGestionarIdentificacion } from "@/lib/identificacion-paciente";
-import { fechaNacimientoValida } from "@/lib/fecha-nacimiento";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { prepararCamposHistoria, validarMultiplesHistoria } from "@/lib/historia-campos";
-import { puedeEditarPaciente, validarEdicionPaciente } from "@/lib/paciente-edicion";
+import { puedeEditarPaciente, validarEdicionPaciente, validarAltaPaciente } from "@/lib/paciente-edicion";
 
 export type Result = { ok: boolean; error?: string; id?: string };
 
@@ -87,6 +86,12 @@ async function validarDatosHistoria(
 
   if (!campos?.length && Object.keys(datos).length) return {ok:false,error:"La plantilla no tiene campos configurados. No se guardaron respuestas vacías."};
   const definiciones = prepararCamposHistoria((campos ?? []) as CampoHistoria[]);
+  const direccion = definiciones.find((campo) => campo.seccion === "I. Identificación"
+    && campo.etiqueta.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "direccion");
+  const domicilio = direccion ? datos[direccion.id] : null;
+  if (domicilio != null && (typeof domicilio !== "string" || domicilio.length > 1000)) {
+    return { ok: false, error: "La dirección debe ser texto de hasta 1000 caracteres." };
+  }
   const errorMultiples = validarMultiplesHistoria(definiciones, datos, previos);
   if (errorMultiples) return { ok: false, error: errorMultiples };
   const permitidos = new Set(definiciones.map((campo) => campo.id));
@@ -135,29 +140,19 @@ export async function crearPaciente(
   _prev: Result,
   formData: FormData,
 ): Promise<Result> {
+  const validado = validarAltaPaciente(Object.fromEntries(
+    ["nombre", "apellidos", "fecha_nac", "sexo", "telefono_wpp", "email", "direccion"]
+      .map((campo) => [campo, String(formData.get(campo) ?? "")]),
+  ));
+  if (!validado.ok) return validado;
+
   const supabase = await createClient();
   const uid = await usuarioId(supabase);
-
-  const nombre = String(formData.get("nombre") ?? "").trim();
-  if (!nombre) return { ok: false, error: "El nombre es obligatorio." };
-
-  const nacimiento = String(formData.get("fecha_nac") ?? "");
-  if (nacimiento && !fechaNacimientoValida(nacimiento)) return { ok: false, error: "Revisa el día, mes y año de nacimiento." };
-
-  // COFEPRIS exige domicilio para vender medicamento controlado.
-  const direccion = String(formData.get("direccion") ?? "").trim();
-  if (!direccion) return { ok: false, error: "La dirección es obligatoria." };
 
   const { data, error } = await supabase
     .from("pacientes")
     .insert({
-      nombre,
-      apellidos: String(formData.get("apellidos") ?? "").trim() || null,
-      fecha_nac: String(formData.get("fecha_nac") ?? "") || null,
-      sexo: String(formData.get("sexo") ?? "") || null,
-      telefono_wpp: String(formData.get("telefono_wpp") ?? "").trim() || null,
-      email: String(formData.get("email") ?? "").trim() || null,
-      direccion,
+      ...validado.datos,
       creado_por: uid,
     })
     .select("id")

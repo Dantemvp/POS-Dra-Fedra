@@ -37,3 +37,17 @@ fusionó mediante PR #58 en `65c210f`. No se cambió la configuración del repos
 Evidencia completa: `docs/LIBERACIONES.md` y `docs/FED-045-REVISION.md`.
 La calibración física de la impresora y una captura clínica real siguen fuera
 de las pruebas realizadas. H-044 mantiene seguimiento separado de dependencias.
+
+## Cambio preparado: FED-046
+
+- Trabajo actual: `codex/FED-046-direccion-whatsapp`, base `ce34ed4`, worktree
+  separado. La referencia al cierre FED-045 arriba describe la entrega anterior.
+- Nombre y WhatsApp obligatorios en alta; dirección opcional en alta y plantilla
+  de historia clínica (captura interna y formulario remoto).
+- 221 pruebas, lint, TypeScript, build y navegador sintético aprobados.
+- Código aprobado por el segundo agente independiente `/root/revisar_fed045`.
+- Migración preparada: `20261210193928_direccion_opcional_historia.sql`.
+  No aplicada remotamente. FED-046 no está desplegado; la última publicación
+  verificada sigue siendo 0.1.42 de FED-045.
+- Evidencia y reversa: `docs/FED-046-REVISION.md`. Pendiente autorización
+  específica de Dante para migración/despliegue de este nuevo cambio.

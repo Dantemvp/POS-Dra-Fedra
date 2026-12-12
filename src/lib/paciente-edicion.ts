@@ -4,6 +4,10 @@ export function puedeEditarPaciente(rol: unknown): boolean {
 
 import { fechaNacimientoValida } from "./fecha-nacimiento.ts";
 
+function whatsappPacienteValido(telefono: string) {
+  return /^[+\d\s()-]+$/.test(telefono) && /^\d{10,15}$/.test(telefono.replace(/\D/g, ""));
+}
+
 export function validarEdicionPaciente(entrada: Record<string, unknown>) {
   const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : "";
   const apellidos = typeof entrada.apellidos === "string" ? entrada.apellidos.trim() : "";
@@ -11,7 +15,7 @@ export function validarEdicionPaciente(entrada: Record<string, unknown>) {
   if (!nombre || nombre.length > 150 || apellidos.length > 200) {
     return { ok: false as const, error: "Revisa el nombre y los apellidos del paciente." };
   }
-  if (telefono && (!/^[+\d\s()-]+$/.test(telefono) || !/^\d{10,15}$/.test(telefono.replace(/\D/g, "")))) {
+  if (telefono && !whatsappPacienteValido(telefono)) {
     return { ok: false as const, error: "Escribe un WhatsApp de 10 a 15 dígitos, o déjalo vacío." };
   }
   const nacimiento = entrada.fecha_nac;
@@ -29,4 +33,15 @@ export function validarEdicionPaciente(entrada: Record<string, unknown>) {
     extra[campo]=texto || null;
   }
   return { ok: true as const, datos: { ...extra, ...(nacimiento !== undefined ? { fecha_nac: nacimiento || null } : {}), nombre, apellidos: apellidos || null, telefono_wpp: telefono.replace(/\D/g, "") || null } };
+}
+
+// El alta nueva exige WhatsApp; editar un expediente previo sigue permitiendo
+// conservarlo vacío. Comparte las mismas reglas y normalización de contacto.
+export function validarAltaPaciente(entrada: Record<string, unknown>) {
+  const telefono = typeof entrada.telefono_wpp === "string" ? entrada.telefono_wpp.trim() : "";
+  if (!telefono) return { ok: false as const, error: "El WhatsApp es obligatorio." };
+  if (!whatsappPacienteValido(telefono)) {
+    return { ok: false as const, error: "Escribe un WhatsApp de 10 a 15 dígitos." };
+  }
+  return validarEdicionPaciente(entrada);
 }
