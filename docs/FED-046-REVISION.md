@@ -52,17 +52,17 @@ del WhatsApp aplica al alta, sin impedir editar pacientes previos sin teléfono.
   13/13 pruebas enfocadas, TypeScript y `git diff --check`. No escribió cambios,
   no ejecutó navegador ni verificó producción; esa evidencia es del autor.
 
-## Estado y operación pendiente
+## Estado anterior a publicación
 
-Implementación preparada para revisión/publicación. No se ha ejecutado esta
-migración en una base remota ni desplegado FED-046. Solo se consultaron metadatos
+Al terminar la implementación local, la migración aún no se había ejecutado
+en remoto ni se había desplegado FED-046. Solo se habían consultado metadatos
 de la plantilla productiva para confirmar su configuración, sin leer pacientes,
 respuestas, ventas o secretos. No se usaron datos reales para probar.
 
-Antes de publicar: autorización expresa de Dante según las reglas del proyecto,
-confirmar destinos, construir candidato, aplicar únicamente esta migración y
-verificar sus metadatos, promover la misma versión revisada y comprobar el
-formulario público sin introducir datos personales reales.
+El procedimiento requerido era obtener autorización de Dante, confirmar
+destinos, construir candidato, aplicar únicamente esta migración, comprobar
+metadatos y promover la misma versión revisada sin registros reales.
+Su ejecución se documenta abajo.
 
 ## Reversa
 
@@ -75,5 +75,35 @@ eliminar evidencia. No se reescriben migraciones aplicadas.
 ## Publicación autorizada · 12 de diciembre de 2026
 
 Dante solicitó explícitamente «necesito que despliegues todo lo que hicimos».
-Se prepara versión 0.1.43; solo cambia el identificador de versión respecto al
-código aprobado, sin actualizar dependencias. Verificación de destinos en curso.
+Se preparó versión 0.1.43; solo cambió el identificador de versión respecto al
+código aprobado, sin actualizar dependencias. El segundo agente independiente
+aprobó de nuevo `f3c1ff51a51053cadd73e23b23575123501aba33` para publicación.
+
+
+## Resultado de publicación · 12 de diciembre de 2026
+
+Publicado **0.1.43** en https://sistema-fedra.vercel.app. Despliegue READY
+`dpl_KM2zaN1SvuHkPMTnD5UTJQi22DKf`, fuente `f3c1ff5`, URL inmutable
+https://sistema-fedra-mk2pg6afs-dantemvps-projects.vercel.app.
+PR #60 integrado en `23f047164cb7b3920b0e667849d93304ba992da2`.
+Se construyó sin mover dominio, se comprobó proyecto/commit/login, se aplicó la
+migración autorizada y se promovió ese mismo despliegue.
+
+Supabase `kxtznwgdpvbtlsedmjap`: migración registrada `20261212191455`, nombre
+`direccion_opcional_historia_fed046`, contenido del archivo revisado
+`20261210193928_direccion_opcional_historia.sql`. Introspección: Dirección,
+texto, I. Identificación, requerido=false, oculto=false, sin defaults ni
+restricción de rol/sexo/dependencia. La validación flexible de fases FED-045
+sigue presente. No se ejecutaron otras migraciones pendientes.
+
+Verificación pública: login HTTP200/version0.1.43; historia HTTP200 con plantilla
+disponible y Dirección; pacientes sin sesión307 a login. Navegador en producción
+con nacimiento/sexo sintéticos solo en memoria: Dirección visible, vacía,
+required=false, maxLength1000 y permite pasar a la siguiente sección. No se
+compartió archivo ni se guardó paciente/historia real. Las pruebas automatizadas
+previas fueron221/221; se repitieron13/13 pruebas enfocadas y lint/typecheck.
+El build remoto fue satisfactorio. La revisión independiente no verificó remoto.
+
+Reversa de aplicación: despliegue anterior `dpl_5URvfLLw9CzaKo56iAZe5mjuuv2j`
+(0.1.42). Conservar la pregunta y respuestas; no borrar registros. Ocultar el
+campo solo mediante una migración posterior autorizada si se requiere.
